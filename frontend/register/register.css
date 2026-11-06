@@ -1,0 +1,19 @@
+.register-card {
+    width: min(100%, 460px);
+}
+
+.register-card .intro {
+    margin: 28px 0 24px;
+}
+
+.register-form {
+    gap: 16px;
+}
+
+.register-form .field {
+    gap: 7px;
+}
+
+.register-card .signup {
+    margin-top: 22px;
+}
