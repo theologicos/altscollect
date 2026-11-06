@@ -123,6 +123,16 @@ h1 {
     gap: 21px;
 }
 
+.form-error {
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid #f3c1c1;
+    border-radius: 9px;
+    background: #fdf0f0;
+    color: #a33a3a;
+    font-size: 13px;
+}
+
 .field {
     display: grid;
     gap: 9px;
