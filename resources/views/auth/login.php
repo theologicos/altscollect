@@ -1,48 +1,17 @@
 <?php
 /**
+ * auth/login.php — the sign-in page (the V for LoginController::index()).
  *
- * The form posts "email" and "password" to this page. TODO(backend): replace
- * the placeholder credentials check with the real users-table lookup and
- * session bootstrap, then the rest of the app is already wired up.
+ * Receives (extracted by Controller::view()):
+ *   $errorMessage — server-side validation text ('' on a fresh visit)
+ *   $emailValue   — the typed email, repopulated after a failed attempt
+ *
+ * The form POSTs to /login (LoginController::authenticate()); helper
+ * functions e() come from app/helpers.php, loaded by bootstrap/app.php.
+ *
+ * Moved from frontend/login/index.php — the only changes are the asset
+ * paths (now served from /assets/...), the favicon path and the two links.
  */
-function e(mixed $value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
-
-session_start();
-
-$errorMessage = '';
-$emailValue   = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $emailValue = trim($_POST['email'] ?? '');
-    $password   = (string) ($_POST['password'] ?? '');
-
-    if ($emailValue === '' || $password === '') {
-        $errorMessage = 'Please fill in both your email address and password.';
-    } else {
-        // TODO(backend): verify the credentials here, for example:
-        //
-        //   $user = find_user_by_email($emailValue);      // your query/model
-        //   if (!$user || !password_verify($password, $user['password_hash'])) {
-        //       $errorMessage = 'Incorrect email or password.';
-        //   } else {
-        //       session_regenerate_id(true);
-        //       $_SESSION['user_id']    = $user['id'];
-        //       $_SESSION['user_email'] = $user['email'];
-        //       header('Location: ' . $redirect);
-        //       exit;
-        //   }
-
-        // Placeholder accepted-until-backend flow:
-        session_regenerate_id(true);
-        $_SESSION['user_email'] = $emailValue;
-
-        header('Location: ../Dashboard/dashboard.php');
-        exit;
-    }
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -50,9 +19,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f5fb">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Sign in</title>
-    <link rel="stylesheet" href="login.css">
+    <link rel="stylesheet" href="/assets/css/login.css">
 </head>
 <body>
     <main class="page">
@@ -67,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p class="subtitle">Enter your details below to continue.</p>
             </div>
 
-            <form class="login-form" method="post" action="index.php">
+            <form class="login-form" method="post" action="/login">
                 <?php if ($errorMessage !== ''): ?>
                     <p class="form-error" role="alert"><?= e($errorMessage) ?></p>
                 <?php endif; ?>
@@ -102,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
             </form>
 
-            <p class="signup">Don't have an account? <a class="text-link" href="../register/register.php">Create one</a></p>
+            <p class="signup">Don't have an account? <a class="text-link" href="/register">Create one</a></p>
         </section>
     </main>
 </body>

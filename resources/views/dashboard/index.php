@@ -1,218 +1,21 @@
 <?php
 /**
+ * dashboard/index.php — the fleet dashboard (the V for DashboardController::index()).
  *
- * All dynamic content lives in the data section below. Every block is marked
- * with TODO(backend) so integration is a straight swap: replace the sample
- * array with the matching database / model call and the markup keeps working.
+ * Receives (extracted by Controller::view() — the keys are variables here):
+ *   $todayLabel, $flash, $taxiUnits, $unitInFocus, $stats, $modules,
+ *   $drivers, $receipts, $receiptCount, $totalCollected, $collectionsSummary,
+ *   $weeklyTrend, $financeSummary, $ledgerEntries, $reports, $profile,
+ *   $roleOptions, $preferences, $currencyOptions, $weekStartOptions
+ *
+ * This file contains ZERO data definitions and ZERO business logic — all of
+ * that moved to DashboardController. It only loops the given arrays and
+ * escapes every dynamic value with e() (app/helpers.php) before printing.
+ *
+ * Moved from frontend/Dashboard/dashboard.php — changes are: asset paths
+ * (/assets/css/dashboard.css, /favicon.svg), the sign-out link (/logout),
+ * form actions (/dashboard/action) and row links (/dashboard?...).
  */
-
-/**
- * Escapes a value for safe HTML output. Use it on every piece of data that
- * can ever come from the database or user input.
- */
-function e(mixed $value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
-
-/**
- * Inline SVG icon helper (stroke icons). Trusted, hard-coded markup only.
- */
-function icon(string $name, string $class = ''): string
-{
-    $paths = [
-        'grid'      => '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
-        'car'       => '<path d="M19 17h2v-4l-2-5a2 2 0 0 0-1.9-1.3H8.9A2 2 0 0 0 7 8l-2 5v4h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/>',
-        'users'     => '<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-        'banknote'  => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',
-        'wallet'    => '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
-        'document'  => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>',
-        'gear'      => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-        'search'    => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
-        'bell'      => '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
-        'plus'      => '<path d="M12 5v14"/><path d="M5 12h14"/>',
-        'logout'    => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
-        'download'  => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
-        'chart'     => '<path d="M3 3v18h18"/><path d="M8 17v-6"/><path d="M13 17V8"/><path d="M18 17v-9"/>',
-        'chevron'   => '<path d="m9 18 6-6-6-6"/>',
-    ];
-
-    $inner = $paths[$name] ?? '';
-    if ($inner === '') {
-        return '';
-    }
-
-    $classAttr = $class !== '' ? ' class="' . $class . '"' : '';
-
-    return '<svg' . $classAttr
-        . ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"'
-        . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        . $inner . '</svg>';
-}
-
-/**
- * Formats a money amount for display. Backend note: store amounts as DECIMAL
- * in the database and keep them numeric here — never store formatted strings.
- */
-function money(float|int $amount): string
-{
-    return number_format((float) $amount, 2);
-}
-
-$todayLabel = date('l, F j, Y');
-$flash      = null; // ['tone' => 'flash--success', 'text' => '...']
-
-// ---------------------------------------------------------------------------
-// Form handling. Every CTA below posts a hidden "action" field to this page.
-// TODO(backend): implement each case — validate the input, persist it, then
-// redirect (POST → GET) with a flash message, e.g.:
-//     $_SESSION['flash'] = ...;
-//     header('Location: dashboard.php#taxi-management');
-//     exit;
-// ---------------------------------------------------------------------------
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
-
-    switch ($action) {
-        case 'record_payment':
-        case 'post_day_close':
-        case 'add_taxi':
-        case 'add_driver':
-        case 'new_entry':
-        case 'save_profile':
-        case 'save_preferences':
-        case 'update_password':
-            // Placeholder feedback until the real handlers exist.
-            $flash = [
-                'tone' => 'flash--info',
-                'text' => 'Placeholder: "' . $action . '" was received. Persisted data will show here once the backend is integrated.',
-            ];
-            break;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Sample data — replace each section with real queries when integrating.
-// ---------------------------------------------------------------------------
-
-// TODO(backend): seed from the units table.
-// status values drive the badge colours: "On trip" / "Available" / "Maintenance" / "Off duty".
-$taxiUnits = [
-    ['unit' => 'TX-01', 'model' => 'Toyota Vios',        'plate' => 'GDX-2841', 'driver' => 'A. Bennett', 'status' => 'On trip',     'statusTone' => 'badge--violet', 'trips' => 14],
-    ['unit' => 'TX-02', 'model' => 'Toyota Vios',        'plate' => 'GDX-1102', 'driver' => 'C. Ortega',  'status' => 'Available',   'statusTone' => 'badge--green',  'trips' => 11],
-    ['unit' => 'TX-03', 'model' => 'Honda City',         'plate' => 'MKT-9034', 'driver' => 'D. Kim',     'status' => 'On trip',     'statusTone' => 'badge--violet', 'trips' => 9],
-    ['unit' => 'TX-04', 'model' => 'Toyota Wigo',        'plate' => 'KLM-5527', 'driver' => 'M. Adeyemi', 'status' => 'Maintenance', 'statusTone' => 'badge--amber',  'trips' => 0],
-    ['unit' => 'TX-05', 'model' => 'Mitsubishi Mirage',  'plate' => 'PZT-1188', 'driver' => 'T. Nguyen',  'status' => 'Available',   'statusTone' => 'badge--green',  'trips' => 7],
-    ['unit' => 'TX-06', 'model' => 'Hyundai Reina',      'plate' => 'HNR-7310', 'driver' => 'S. Wallace', 'status' => 'Off duty',    'statusTone' => 'badge--slate',  'trips' => 0],
-];
-
-// $_GET is where a detail page/route can later be wired from the row buttons.
-$unitInFocus = isset($_GET['unit']) ? e((string) $_GET['unit']) : '';
-
-// Overview stat cards ("of" adds the smaller suffix, e.g. "9 of 12 units").
-$stats = [
-    ['tone' => 'stat--green',  'icon' => 'banknote', 'label' => "Today's collections",         'value' => money(48760.00), 'of' => '',             'trend' => 'up',   'detail' => '12.4% vs yesterday'],
-    ['tone' => 'stat--violet', 'icon' => 'car',      'label' => 'Active taxis',                'value' => '9',             'of' => 'of 12 units',  'trend' => 'down', 'detail' => '1 unit in maintenance'],
-    ['tone' => 'stat--amber',  'icon' => 'users',    'label' => 'Drivers on shift',            'value' => '8',             'of' => 'of 9 drivers', 'trend' => 'up',   'detail' => 'next shift starts 10:00 PM'],
-    ['tone' => 'stat--slate',  'icon' => 'wallet',   'label' => 'Net income (month to date)',  'value' => money(1284300.00), 'of' => '',           'trend' => 'up',   'detail' => '6.1% above target'],
-];
-
-// Sidebar modules. "group" controls the sidebar heading; "count" is optional.
-$modules = [
-    ['id' => 'taxi-management',     'label' => 'Taxi Management',     'icon' => 'car',      'count' => '12', 'group' => 'menu'],
-    ['id' => 'driver-management',   'label' => 'Driver Management',   'icon' => 'users',    'count' => '9',  'group' => 'menu'],
-    ['id' => 'daily-collections',   'label' => 'Daily Collections',   'icon' => 'banknote', 'count' => '',   'group' => 'menu'],
-    ['id' => 'financial-records',   'label' => 'Financial Records',   'icon' => 'wallet',   'count' => '',   'group' => 'menu'],
-    ['id' => 'reports',             'label' => 'Reports',             'icon' => 'document', 'count' => '',   'group' => 'menu'],
-    ['id' => 'settings',            'label' => 'Settings',            'icon' => 'gear',     'count' => '',   'group' => 'system'],
-];
-
-// TODO(backend): seed from the drivers table.
-$drivers = [
-    ['initials' => 'AB', 'name' => 'A. Bennett', 'experience' => '8 yrs experience',  'license' => 'DL-18-262433', 'phone' => '555-0142', 'shift' => '6:00 AM – 2:00 PM',  'status' => 'On trip',   'statusTone' => 'badge--violet', 'rating' => 4.8],
-    ['initials' => 'CO', 'name' => 'C. Ortega',  'experience' => '5 yrs experience',  'license' => 'DL-16-108772', 'phone' => '555-0177', 'shift' => '6:00 AM – 2:00 PM',  'status' => 'Available', 'statusTone' => 'badge--green',  'rating' => 4.7],
-    ['initials' => 'DK', 'name' => 'D. Kim',     'experience' => '3 yrs experience',  'license' => 'DL-19-334105', 'phone' => '555-0129', 'shift' => '2:00 PM – 10:00 PM', 'status' => 'On trip',   'statusTone' => 'badge--violet', 'rating' => 4.9],
-    ['initials' => 'MA', 'name' => 'M. Adeyemi', 'experience' => '10 yrs experience', 'license' => 'DL-15-998214', 'phone' => '555-0186', 'shift' => '2:00 PM – 10:00 PM', 'status' => 'On leave',  'statusTone' => 'badge--amber',  'rating' => 4.6],
-    ['initials' => 'SW', 'name' => 'S. Wallace', 'experience' => '6 yrs experience',  'license' => 'DL-17-441083', 'phone' => '555-0163', 'shift' => '10:00 PM – 6:00 AM', 'status' => 'Off duty',  'statusTone' => 'badge--slate',  'rating' => 4.5],
-    ['initials' => 'TN', 'name' => 'T. Nguyen',  'experience' => '2 yrs experience',  'license' => 'DL-14-209865', 'phone' => '555-0191', 'shift' => '10:00 PM – 6:00 AM', 'status' => 'On trip',   'statusTone' => 'badge--violet', 'rating' => 4.4],
-];
-
-// TODO(backend): today's receipts — typically the newest N rows, newest first.
-$receipts = [
-    ['id' => 'RC-9621', 'time' => '7:42 AM', 'unit' => 'TX-01', 'driver' => 'A. Bennett', 'method' => 'Cash',    'methodTone' => 'badge--slate',  'amount' => 425.00],
-    ['id' => 'RC-9622', 'time' => '8:05 AM', 'unit' => 'TX-02', 'driver' => 'C. Ortega',  'method' => 'Digital', 'methodTone' => 'badge--violet', 'amount' => 380.00],
-    ['id' => 'RC-9623', 'time' => '8:21 AM', 'unit' => 'TX-03', 'driver' => 'D. Kim',     'method' => 'Cash',    'methodTone' => 'badge--slate',  'amount' => 512.00],
-    ['id' => 'RC-9624', 'time' => '9:02 AM', 'unit' => 'TX-05', 'driver' => 'T. Nguyen',  'method' => 'Card',    'methodTone' => 'badge--green',  'amount' => 347.00],
-    ['id' => 'RC-9625', 'time' => '9:36 AM', 'unit' => 'TX-01', 'driver' => 'A. Bennett', 'method' => 'Digital', 'methodTone' => 'badge--violet', 'amount' => 460.00],
-];
-
-$receiptCount     = 96;        // total receipts issued today
-$totalCollected   = 48760.00;  // must equal the "Today's collections" stat above
-
-// type: "money" is formatted as an amount; "count" prints the raw number.
-$collectionsSummary = [
-    ['label' => 'Cash',             'value' => 31250.00, 'type' => 'money'],
-    ['label' => 'Digital wallets',  'value' => 14910.00, 'type' => 'money'],
-    ['label' => 'Fleet card',       'value' => 2600.00,  'type' => 'money'],
-    ['label' => 'Trips completed',  'value' => 118,      'type' => 'count'],
-];
-
-// Last 7 days of collections. "height" is the bar height in percent.
-$weeklyTrend = [
-    ['day' => 'Sat', 'height' => 46, 'title' => 'Sat · 22,400',            'highlight' => false],
-    ['day' => 'Sun', 'height' => 58, 'title' => 'Sun · 28,300',            'highlight' => false],
-    ['day' => 'Mon', 'height' => 71, 'title' => 'Mon · 34,700',            'highlight' => false],
-    ['day' => 'Tue', 'height' => 63, 'title' => 'Tue · 30,800',            'highlight' => false],
-    ['day' => 'Wed', 'height' => 82, 'title' => 'Wed · 40,100',            'highlight' => false],
-    ['day' => 'Thu', 'height' => 69, 'title' => 'Thu · 33,600',            'highlight' => false],
-    ['day' => 'Fri', 'height' => 88, 'title' => 'Fri (today) · 48,760',    'highlight' => true],
-];
-
-// Month-to-date financial summary.
-$financeSummary = [
-    ['tone' => '',                 'label' => 'Gross income (month)', 'amount' => 1612400.00, 'note' => 'Fare, charter, and penalty collections combined.'],
-    ['tone' => '',                 'label' => 'Total expenses',       'amount' => 328100.00,  'note' => 'Fuel, maintenance, salaries, and commissions.'],
-    ['tone' => 'fin-card--primary', 'label' => 'Net income',           'amount' => 1284300.00, 'note' => '18.3% above October at the same period.'],
-];
-
-// TODO(backend): replace with a real ledger query; "amount" < 0 means expense.
-$ledgerEntries = [
-    ['date' => 'Nov 06, 2026', 'reference' => 'RC-9620',  'category' => 'Fare collections',    'type' => 'income',  'amount' => 12450.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-    ['date' => 'Nov 05, 2026', 'reference' => 'INV-2201', 'category' => 'Fuel & lubricants',   'type' => 'expense', 'amount' => -18200.00, 'status' => 'Posted',  'statusTone' => 'badge--green'],
-    ['date' => 'Nov 05, 2026', 'reference' => 'REM-1142', 'category' => 'Bank remittance',     'type' => 'income',  'amount' => 38500.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-    ['date' => 'Nov 04, 2026', 'reference' => 'WT-0918',  'category' => 'Vehicle maintenance', 'type' => 'expense', 'amount' => -26480.00, 'status' => 'Pending', 'statusTone' => 'badge--amber'],
-    ['date' => 'Nov 03, 2026', 'reference' => 'ADJ-0217', 'category' => 'Driver commissions',  'type' => 'expense', 'amount' => -9850.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-    ['date' => 'Nov 02, 2026', 'reference' => 'RC-9510',  'category' => 'Fare collections',    'type' => 'income',  'amount' => 11930.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-];
-
-$reports = [
-    ['tone' => 'report-icon--green', 'icon' => 'document', 'title' => 'Daily Collection Report',      'description' => 'Per-unit fare receipts and remittances for a single service day.', 'meta' => 'Generated today at 6:00 AM'],
-    ['tone' => '',                   'icon' => 'users',    'title' => 'Driver Performance Summary',   'description' => 'Trips, revenue share, and penalties per driver for the week.',     'meta' => 'Week ending Nov 1, 2026'],
-    ['tone' => 'report-icon--amber', 'icon' => 'wallet',   'title' => 'Monthly Financial Statement',  'description' => 'Income, expenses, and net position by category.',                  'meta' => 'October 2026 · finished'],
-    ['tone' => '',                   'icon' => 'chart',    'title' => 'Fleet Utilization Report',     'description' => 'Trips, idle time, and maintenance downtime per unit.',             'meta' => 'October 2026 · finished'],
-];
-
-// TODO(backend): load the signed-in record; repopulate these after a successful save.
-$profile = [
-    'name'  => 'Alex Danvers',
-    'email' => 'admin@altscollect.com',
-    'phone' => '555-0100',
-    'role'  => 'Fleet administrator',
-];
-
-$roleOptions = ['Fleet administrator', 'Operations manager', 'Cashier'];
-
-$preferences = [
-    'currency'       => 'US Dollar (USD)',
-    'week_start'     => 'Monday',
-    'receipt_prefix' => 'RC-',
-    'day_close'      => '12:00 AM',
-    'email_summary'  => true,
-    'sms_alerts'     => false,
-];
-
-$currencyOptions = ['US Dollar (USD)', 'Euro (EUR)', 'British Pound (GBP)', 'Japanese Yen (JPY)'];
-$weekStartOptions = ['Monday', 'Sunday'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -220,9 +23,9 @@ $weekStartOptions = ['Monday', 'Sunday'];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f5fb">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Dashboard · ALTSCOLLECT</title>
-    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="/assets/css/dashboard.css">
 </head>
 <body>
     <div class="dashboard">
@@ -261,7 +64,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                     <strong><?= e($profile['name']) ?></strong>
                     <small><?= e(ucwords($profile['role'])) ?></small>
                 </span>
-                <a class="icon-btn icon-btn--light" href="../login/logout.php" aria-label="Sign out">
+                <a class="icon-btn icon-btn--light" href="/logout" aria-label="Sign out">
                     <?= icon('logout') ?>
                 </a>
             </div>
@@ -288,7 +91,11 @@ $weekStartOptions = ['Monday', 'Sunday'];
 
                     <button class="btn btn--ghost" type="button">Export</button>
 
-                    <form class="inline-form" method="post" action="dashboard.php#overview">
+                    <!-- Every dashboard form posts to the single endpoint
+                         /dashboard/action with a hidden "action" field;
+                         DashboardController::handle() dispatches on it and
+                         redirects back to the right section. -->
+                    <form class="inline-form" method="post" action="/dashboard/action">
                         <input type="hidden" name="action" value="record_payment">
                         <button class="btn btn--primary" type="submit">
                             <?= icon('plus') ?>
@@ -336,7 +143,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                         </div>
                         <div class="module-actions">
                             <button class="btn btn--ghost" type="button">Filter</button>
-                            <form class="inline-form" method="post" action="dashboard.php#taxi-management">
+                            <form class="inline-form" method="post" action="/dashboard/action">
                                 <input type="hidden" name="action" value="add_taxi">
                                 <button class="btn btn--primary" type="submit">
                                     <?= icon('plus') ?>
@@ -360,7 +167,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <!-- TODO(backend): link each row to the unit detail route, e.g. unit.php?id=... -->
+                                    <!-- TODO(backend): link each row to the unit detail route, e.g. /unit?id=... -->
                                     <?php foreach ($taxiUnits as $unit): ?>
                                         <tr>
                                             <td><strong><?= e($unit['unit']) ?></strong><small><?= e($unit['model']) ?></small></td>
@@ -369,7 +176,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                                             <td><span class="badge <?= e($unit['statusTone']) ?>"><?= e($unit['status']) ?></span></td>
                                             <td class="td-num"><?= (int) $unit['trips'] ?></td>
                                             <td class="td-actions">
-                                                <a class="icon-btn" href="dashboard.php?unit=<?= e(rawurlencode($unit['unit'])) ?>#taxi-management" aria-label="View unit <?= e($unit['unit']) ?>">
+                                                <a class="icon-btn" href="/dashboard?unit=<?= e(rawurlencode($unit['unit'])) ?>#taxi-management" aria-label="View unit <?= e($unit['unit']) ?>">
                                                     <?= icon('chevron') ?>
                                                 </a>
                                             </td>
@@ -394,7 +201,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                         </div>
                         <div class="module-actions">
                             <button class="btn btn--ghost" type="button">Filter</button>
-                            <form class="inline-form" method="post" action="dashboard.php#driver-management">
+                            <form class="inline-form" method="post" action="/dashboard/action">
                                 <input type="hidden" name="action" value="add_driver">
                                 <button class="btn btn--primary" type="submit">
                                     <?= icon('plus') ?>
@@ -436,7 +243,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                                             <td><span class="badge <?= e($driver['statusTone']) ?>"><?= e($driver['status']) ?></span></td>
                                             <td><span class="star" aria-hidden="true">★</span> <?= number_format((float) $driver['rating'], 1) ?></td>
                                             <td class="td-actions">
-                                                <a class="icon-btn" href="dashboard.php?driver=<?= e(rawurlencode($driver['license'])) ?>#driver-management" aria-label="View driver <?= e($driver['name']) ?>">
+                                                <a class="icon-btn" href="/dashboard?driver=<?= e(rawurlencode($driver['license'])) ?>#driver-management" aria-label="View driver <?= e($driver['name']) ?>">
                                                     <?= icon('chevron') ?>
                                                 </a>
                                             </td>
@@ -457,7 +264,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                         </div>
                         <div class="module-actions">
                             <button class="btn btn--ghost" type="button">Export CSV</button>
-                            <form class="inline-form" method="post" action="dashboard.php#daily-collections">
+                            <form class="inline-form" method="post" action="/dashboard/action">
                                 <input type="hidden" name="action" value="post_day_close">
                                 <button class="btn btn--primary" type="submit">Post day close</button>
                             </form>
@@ -535,7 +342,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                         </div>
                         <div class="module-actions">
                             <button class="btn btn--ghost" type="button">Download ledger</button>
-                            <form class="inline-form" method="post" action="dashboard.php#financial-records">
+                            <form class="inline-form" method="post" action="/dashboard/action">
                                 <input type="hidden" name="action" value="new_entry">
                                 <button class="btn btn--primary" type="submit">New entry</button>
                             </form>
@@ -602,7 +409,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                                 <small class="report-meta"><?= e($report['meta']) ?></small>
                                 <div class="report-actions">
                                     <!-- TODO(backend): build the report on demand and stream the PDF from this href. -->
-                                    <a class="btn btn--ghost btn--sm" href="dashboard.php?report=<?= e(rawurlencode($report['title'])) ?>">
+                                    <a class="btn btn--ghost btn--sm" href="/dashboard?report=<?= e(rawurlencode($report['title'])) ?>">
                                         <?= icon('download') ?>
                                         Download PDF
                                     </a>
@@ -622,7 +429,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                     </div>
 
                     <div class="settings-grid">
-                        <form class="settings-card" method="post" action="dashboard.php#settings">
+                        <form class="settings-card" method="post" action="/dashboard/action">
                             <input type="hidden" name="action" value="save_profile">
                             <fieldset>
                                 <legend>Profile</legend>
@@ -655,7 +462,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                             </fieldset>
                         </form>
 
-                        <form class="settings-card" method="post" action="dashboard.php#settings">
+                        <form class="settings-card" method="post" action="/dashboard/action">
                             <input type="hidden" name="action" value="save_preferences">
                             <fieldset>
                                 <legend>Preferences &amp; alerts</legend>
@@ -704,7 +511,7 @@ $weekStartOptions = ['Monday', 'Sunday'];
                             </fieldset>
                         </form>
 
-                        <form class="settings-card settings-card--wide" method="post" action="dashboard.php#settings">
+                        <form class="settings-card settings-card--wide" method="post" action="/dashboard/action">
                             <input type="hidden" name="action" value="update_password">
                             <fieldset>
                                 <legend>Security</legend>
