@@ -1,8 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/config/paths.php';
-require_once APP_PATH . '/Core/Controller.php';
-require_once APP_PATH . '/Core/Router.php';
-require_once APP_PATH . '/Controllers/UserController.php';
+require_once __DIR__ . '/autoload.php';
 
 use App\Core\Router;
 
