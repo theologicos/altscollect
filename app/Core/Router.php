@@ -45,6 +45,9 @@ class Router
         [$controller, $method] = $route['action'];
 
         $instance = $this->controllers[$controller];
-        $instance->$method();
+
+        $request = new Request();
+
+        $instance->$method($request);
     }
 }
