@@ -5,6 +5,12 @@ namespace App\Core;
 class Router
 {
     protected array $routes = [];
+    protected array $controllers = [];
+
+    public function setController(string $class, object $instance): void
+    {
+        $this->controllers[$class] = $instance;
+    }
 
     public function get(string $uri, array $action, array $middleware = []): void
     {
@@ -38,7 +44,7 @@ class Router
 
         [$controller, $method] = $route['action'];
 
-        $instance = new $controller;
+        $instance = $this->controllers[$controller];
         $instance->$method();
     }
 }
