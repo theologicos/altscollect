@@ -5,6 +5,7 @@ use App\Controllers\HomeController;
 use App\Controllers\LoginController;
 use App\Controllers\RegisterController;
 use App\Controllers\UserController;
+use App\Controllers\CashierController;
 
 $router->get('/users', [UserController::class, 'index']);
 
@@ -29,3 +30,7 @@ $router->post('/register', [RegisterController::class, 'store']);
 // Fleet dashboard (all six modules) + its mock form endpoint.
 $router->get('/dashboard', [DashboardController::class, 'index']);
 $router->post('/dashboard/action', [DashboardController::class, 'handle']);
+
+//Cashier
+$router->get('/cashierdashboard', [CashierController::class, 'cashierdashboard']);
+$router->get('/collections', [CashierController::class, 'collections']);

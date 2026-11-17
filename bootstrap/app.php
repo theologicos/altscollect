@@ -9,6 +9,7 @@ require_once APP_PATH . '/Controllers/HomeController.php';
 require_once APP_PATH . '/Controllers/LoginController.php';
 require_once APP_PATH . '/Controllers/RegisterController.php';
 require_once APP_PATH . '/Controllers/DashboardController.php';
+require_once APP_PATH . '/Controllers/CashierController.php';
 
 // View helpers (e(), icon(), money(), flash) — plain functions, no autoload.
 require_once APP_PATH . '/helpers.php';
