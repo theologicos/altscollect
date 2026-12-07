@@ -124,7 +124,9 @@
                                 <?php endif; ?>
                             </p>
                             <p class="stat-meta">
-                                <span class="trend trend--<?= $stat['trend'] === 'down' ? 'down' : 'up' ?>"><?= $stat['trend'] === 'down' ? '▼' : '▲' ?></span>
+                                <?php if ($stat['trend'] !== ''): ?>
+                                    <span class="trend trend--<?= $stat['trend'] === 'down' ? 'down' : 'up' ?>"><?= $stat['trend'] === 'down' ? '▼' : '▲' ?></span>
+                                <?php endif; ?>
                                 <?= e($stat['detail']) ?>
                             </p>
                         </article>
@@ -136,10 +138,7 @@
                     <div class="module-head">
                         <div>
                             <h2 id="taxi-title">Taxi Management</h2>
-                            <p class="module-sub"><?= count($taxiUnits) ?> units ·
-                                <?= count(array_filter($taxiUnits, fn (array $u) => $u['status'] !== 'Maintenance' && $u['status'] !== 'Off duty')) ?> on the road ·
-                                <?= count(array_filter($taxiUnits, fn (array $u) => $u['status'] === 'Maintenance')) ?> in maintenance ·
-                                <?= count(array_filter($taxiUnits, fn (array $u) => $u['status'] === 'Off duty')) ?> off duty</p>
+                            <p class="module-sub"><?= count($taxiUnits) ?> taxis · <?= count(array_unique(array_column($taxiUnits, 'owner'))) ?> owners</p>
                         </div>
                         <div class="module-actions">
                             <button class="btn btn--ghost" type="button">Filter</button>
@@ -155,14 +154,12 @@
 
                     <div class="panel panel--flush">
                         <div class="table-wrap">
-                            <table>
+                            <table class="table--wide">
                                 <thead>
                                     <tr>
-                                        <th>Unit</th>
+                                        <th>Taxi no.</th>
                                         <th>Plate no.</th>
-                                        <th>Assigned driver</th>
-                                        <th>Status</th>
-                                        <th class="td-num">Trips today</th>
+                                        <th>Owner</th>
                                         <th class="th-actions"><span class="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
@@ -170,13 +167,11 @@
                                     <!-- TODO(backend): link each row to the unit detail route, e.g. /unit?id=... -->
                                     <?php foreach ($taxiUnits as $unit): ?>
                                         <tr>
-                                            <td><strong><?= e($unit['unit']) ?></strong><small><?= e($unit['model']) ?></small></td>
+                                            <td><strong><?= e($unit['unit']) ?></strong></td>
                                             <td><?= e($unit['plate']) ?></td>
-                                            <td><?= e($unit['driver']) ?></td>
-                                            <td><span class="badge <?= e($unit['statusTone']) ?>"><?= e($unit['status']) ?></span></td>
-                                            <td class="td-num"><?= (int) $unit['trips'] ?></td>
+                                            <td><?= e($unit['owner']) ?></td>
                                             <td class="td-actions">
-                                                <a class="icon-btn" href="/dashboard?unit=<?= e(rawurlencode($unit['unit'])) ?>#taxi-management" aria-label="View unit <?= e($unit['unit']) ?>">
+                                                <a class="icon-btn" href="/dashboard?unit=<?= (int) $unit['id'] ?>#taxi-management" aria-label="View unit <?= e($unit['unit']) ?>">
                                                     <?= icon('chevron') ?>
                                                 </a>
                                             </td>
@@ -193,11 +188,7 @@
                     <div class="module-head">
                         <div>
                             <h2 id="driver-title">Driver Management</h2>
-                            <p class="module-sub"><?= count($drivers) ?> drivers ·
-                                <?= count(array_filter($drivers, fn (array $d) => $d['status'] === 'On trip')) ?> on trip ·
-                                <?= count(array_filter($drivers, fn (array $d) => $d['status'] === 'Available')) ?> available ·
-                                <?= count(array_filter($drivers, fn (array $d) => $d['status'] === 'On leave')) ?> on leave ·
-                                <?= count(array_filter($drivers, fn (array $d) => $d['status'] === 'Off duty')) ?> off duty</p>
+                            <p class="module-sub"><?= count($drivers) ?> drivers on file</p>
                         </div>
                         <div class="module-actions">
                             <button class="btn btn--ghost" type="button">Filter</button>
@@ -217,11 +208,9 @@
                                 <thead>
                                     <tr>
                                         <th>Driver</th>
-                                        <th>License no.</th>
-                                        <th>Phone</th>
-                                        <th>Shift</th>
-                                        <th>Status</th>
-                                        <th>Rating</th>
+                                        <th>Contact no.</th>
+                                        <th>Address</th>
+                                        <th>Application date</th>
                                         <th class="th-actions"><span class="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
@@ -233,17 +222,74 @@
                                                     <span class="mini-avatar" aria-hidden="true"><?= e($driver['initials']) ?></span>
                                                     <span class="driver-name">
                                                         <strong><?= e($driver['name']) ?></strong>
-                                                        <small><?= e($driver['experience']) ?></small>
                                                     </span>
                                                 </div>
                                             </td>
-                                            <td><?= e($driver['license']) ?></td>
-                                            <td><?= e($driver['phone']) ?></td>
-                                            <td><?= e($driver['shift']) ?></td>
-                                            <td><span class="badge <?= e($driver['statusTone']) ?>"><?= e($driver['status']) ?></span></td>
-                                            <td><span class="star" aria-hidden="true">★</span> <?= number_format((float) $driver['rating'], 1) ?></td>
+                                            <td><?= e($driver['contact']) ?></td>
+                                            <td><?= e($driver['address']) ?></td>
+                                            <td><?= e($driver['applied']) ?></td>
                                             <td class="td-actions">
-                                                <a class="icon-btn" href="/dashboard?driver=<?= e(rawurlencode($driver['license'])) ?>#driver-management" aria-label="View driver <?= e($driver['name']) ?>">
+                                                <a class="icon-btn" href="/dashboard?driver=<?= (int) $driver['id'] ?>#driver-management" aria-label="View driver <?= e($driver['name']) ?>">
+                                                    <?= icon('chevron') ?>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ Owners ============ -->
+                <?php
+                $ownerTaxis = array_sum(array_column($owners, 'taxis'));
+                $ownerOpen = array_sum(array_column($owners, 'open'));
+                $ownerCollected = array_sum(array_column($owners, 'collected'));
+                ?>
+                <section class="module" id="owners" aria-labelledby="owners-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="owners-title">Owners</h2>
+                            <p class="module-sub"><?= count($owners) ?> owners · <?= (int) $ownerTaxis ?> taxis · <?= (int) $ownerOpen ?> open collections · <?= e(money($ownerCollected)) ?> collected today</p>
+                        </div>
+                        <div class="module-actions">
+                            <button class="btn btn--ghost" type="button">Filter</button>
+                            <form class="inline-form" method="post" action="/dashboard/action">
+                                <input type="hidden" name="action" value="add_owner">
+                                <button class="btn btn--primary" type="submit">
+                                    <?= icon('plus') ?>
+                                    Add owner
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel panel--flush">
+                        <div class="table-wrap">
+                            <table class="table--wide">
+                                <thead>
+                                    <tr>
+                                        <th>Owner</th>
+                                        <th>Contact no.</th>
+                                        <th>Address</th>
+                                        <th class="td-num">Taxis</th>
+                                        <th class="td-num">Open</th>
+                                        <th class="td-num">Collected today</th>
+                                        <th class="th-actions"><span class="sr-only">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($owners as $owner): ?>
+                                        <tr>
+                                            <td><strong><?= e($owner['name']) ?></strong></td>
+                                            <td><?= e($owner['contact']) ?></td>
+                                            <td><?= e($owner['address']) ?></td>
+                                            <td class="td-num"><?= (int) $owner['taxis'] ?></td>
+                                            <td class="td-num"><?= (int) $owner['open'] ?></td>
+                                            <td class="td-num"><?= e(money($owner['collected'])) ?></td>
+                                            <td class="td-actions">
+                                                <a class="icon-btn" href="/dashboard?owner=<?= (int) $owner['id'] ?>#owners" aria-label="View owner <?= e($owner['name']) ?>">
                                                     <?= icon('chevron') ?>
                                                 </a>
                                             </td>
@@ -256,11 +302,15 @@
                 </section>
 
                 <!-- ============ Daily Collections ============ -->
+                <?php
+                $openReceipts = count(array_filter($receipts, fn (array $receipt) => $receipt['status'] === 'Open'));
+                $closedReceipts = count($receipts) - $openReceipts;
+                ?>
                 <section class="module" id="daily-collections" aria-labelledby="collections-title">
                     <div class="module-head">
                         <div>
                             <h2 id="collections-title">Daily Collections</h2>
-                            <p class="module-sub"><?= (int) $receiptCount ?> receipts issued today · day closes automatically at <?= e($preferences['day_close']) ?></p>
+                            <p class="module-sub"><?= (int) $receiptCount ?> receipts issued today · <?= $openReceipts ?> open · <?= $closedReceipts ?> closed · day closes at <?= e($preferences['day_close']) ?></p>
                         </div>
                         <div class="module-actions">
                             <button class="btn btn--ghost" type="button">Export CSV</button>
@@ -277,29 +327,32 @@
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th>Receipt</th>
-                                            <th>Time</th>
-                                            <th>Unit</th>
+                                            <th>Receipt / status</th>
+                                            <th>Time / recorded by</th>
+                                            <th>Unit / owner</th>
                                             <th>Driver</th>
-                                            <th>Method</th>
+                                            <th>Remarks</th>
                                             <th class="td-num">Amount</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach ($receipts as $receipt): ?>
                                             <tr>
-                                                <td><strong><?= e($receipt['id']) ?></strong></td>
-                                                <td><?= e($receipt['time']) ?></td>
-                                                <td><?= e($receipt['unit']) ?></td>
+                                                <td>
+                                                    <strong><?= e($receipt['id']) ?></strong>
+                                                    <span class="badge <?= e($receipt['statusTone']) ?>"><?= e($receipt['status']) ?></span>
+                                                </td>
+                                                <td><?= e($receipt['time']) ?><small>by <?= e($receipt['recordedBy']) ?></small></td>
+                                                <td><strong><?= e($receipt['unit']) ?></strong><small><?= e($receipt['owner']) ?></small></td>
                                                 <td><?= e($receipt['driver']) ?></td>
-                                                <td><span class="badge badge--plain <?= e($receipt['methodTone']) ?>"><?= e($receipt['method']) ?></span></td>
+                                                <td><?= $receipt['remarks'] !== '' ? e($receipt['remarks']) : '—' ?></td>
                                                 <td class="td-num"><?= e(money($receipt['amount'])) ?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>
                                     <tfoot>
                                         <tr>
-                                            <td colspan="5">Showing <?= count($receipts) ?> of <?= (int) $receiptCount ?> receipts · Total collected today</td>
+                                            <td colspan="5">Showing <?= count($receipts) ?> of <?= (int) $receiptCount ?> receipts · <?= $openReceipts ?> open · <?= $closedReceipts ?> closed · Total collected today</td>
                                             <td class="td-num"><strong><?= e(money($totalCollected)) ?></strong></td>
                                         </tr>
                                     </tfoot>
@@ -444,8 +497,8 @@
                                         <input id="email" name="email" type="email" value="<?= e($profile['email']) ?>">
                                     </div>
                                     <div class="field">
-                                        <label for="phone">Phone number</label>
-                                        <input id="phone" name="phone" type="tel" value="<?= e($profile['phone']) ?>">
+                                        <label for="username">Username</label>
+                                        <input id="username" name="username" type="text" value="<?= e($profile['username']) ?>" autocomplete="username">
                                     </div>
                                     <div class="field">
                                         <label for="role">Role</label>

@@ -8,11 +8,39 @@ class CashierController extends Controller
 {
     public function cashierdashboard(): void
     {
-        // TODO(backend): load outstanding driver payments from the payment ledger.
-        $pendingDrivers = [
-            ['name' => 'A. Bennett', 'unit' => 'TX-01', 'amountDue' => 1250.00],
-            ['name' => 'D. Kim', 'unit' => 'TX-03', 'amountDue' => 980.00],
-            ['name' => 'S. Wallace', 'unit' => 'TX-06', 'amountDue' => 750.00],
+        // Temporary frontend data — replace with real queries. Shapes follow
+        // the ERD: taxis (taxi_number, owner via owner_id), drivers (name) and
+        // collections (taxi, driver, collection_date, amount, remarks,
+        // status Open/Closed).
+        $taxis = [
+            ['number' => 'TX-01', 'owner' => 'Rivera Transport'],
+            ['number' => 'TX-02', 'owner' => 'Santos Fleet'],
+            ['number' => 'TX-03', 'owner' => 'Delgado Holdings'],
+            ['number' => 'TX-04', 'owner' => 'Mercado Transit'],
+            ['number' => 'TX-05', 'owner' => 'Rivera Transport'],
+            ['number' => 'TX-06', 'owner' => 'Delgado Holdings'],
+        ];
+
+        $drivers = ['A. Bennett', 'C. Ortega', 'D. Kim', 'M. Adeyemi', 'S. Wallace', 'T. Nguyen'];
+
+        $collections = [
+            ['driver' => 'A. Bennett', 'unit' => 'TX-01', 'owner' => 'Rivera Transport', 'amount' => 2450.00, 'status' => 'Open',   'date' => 'Dec 4, 2026', 'remarks' => ''],
+            ['driver' => 'D. Kim',     'unit' => 'TX-03', 'owner' => 'Delgado Holdings', 'amount' => 1980.00, 'status' => 'Closed', 'date' => 'Dec 4, 2026', 'remarks' => ''],
+            ['driver' => 'S. Wallace', 'unit' => 'TX-06', 'owner' => 'Delgado Holdings', 'amount' => 2210.00, 'status' => 'Open',   'date' => 'Dec 4, 2026', 'remarks' => 'Partial — balance tomorrow'],
+            ['driver' => 'C. Ortega',  'unit' => 'TX-02', 'owner' => 'Santos Fleet',     'amount' => 3120.00, 'status' => 'Closed', 'date' => 'Dec 4, 2026', 'remarks' => ''],
+            ['driver' => 'T. Nguyen',  'unit' => 'TX-05', 'owner' => 'Rivera Transport', 'amount' => 1740.00, 'status' => 'Open',   'date' => 'Dec 4, 2026', 'remarks' => ''],
+        ];
+
+        $closed = array_filter($collections, fn (array $collection) => $collection['status'] === 'Closed');
+        $open = array_filter($collections, fn (array $collection) => $collection['status'] === 'Open');
+        $collected = array_sum(array_column($closed, 'amount'));
+
+        $summary = [
+            'totalCollected'   => $collected,
+            'outstanding'      => array_sum(array_column($open, 'amount')),
+            'cooperativeShare' => round($collected * 0.6, 2),
+            'ownerShare'       => round($collected * 0.4, 2),
+            'transactions'     => count($collections),
         ];
 
         $modules = [
@@ -27,14 +55,31 @@ class CashierController extends Controller
         ];
 
         $this->view('cashier/cashierdashboard', [
+            'todayLabel' => date('l, F j, Y'),
             'modules' => $modules,
             'profile' => $profile,
-            'pendingDrivers' => $pendingDrivers,
+            'taxis' => $taxis,
+            'drivers' => $drivers,
+            'collections' => $collections,
+            'summary' => $summary,
         ]);
     }
 
-    public function collections(): void 
+    public function collections(): void
     {
-       $this->view('cashier/collections');
+        // Temporary frontend data — same five records as the desk, shown as a
+        // history list. Replace with a collections query when the backend is ready.
+        $collections = [
+            ['id' => 'COL-1042', 'driver' => 'A. Bennett', 'unit' => 'TX-01', 'owner' => 'Rivera Transport', 'amount' => 2450.00, 'status' => 'Open',   'date' => 'Today · 10:42 AM', 'recordedBy' => 'Maya Reyes', 'remarks' => ''],
+            ['id' => 'COL-1041', 'driver' => 'D. Kim',     'unit' => 'TX-03', 'owner' => 'Delgado Holdings', 'amount' => 1980.00, 'status' => 'Closed', 'date' => 'Today · 10:15 AM', 'recordedBy' => 'Grace Tan',  'remarks' => ''],
+            ['id' => 'COL-1040', 'driver' => 'S. Wallace', 'unit' => 'TX-06', 'owner' => 'Delgado Holdings', 'amount' => 2210.00, 'status' => 'Open',   'date' => 'Today · 9:58 AM',  'recordedBy' => 'Maya Reyes', 'remarks' => 'Partial — balance tomorrow'],
+            ['id' => 'COL-1039', 'driver' => 'C. Ortega',  'unit' => 'TX-02', 'owner' => 'Santos Fleet',     'amount' => 3120.00, 'status' => 'Closed', 'date' => 'Today · 9:20 AM',  'recordedBy' => 'Grace Tan',  'remarks' => ''],
+            ['id' => 'COL-1038', 'driver' => 'T. Nguyen',  'unit' => 'TX-05', 'owner' => 'Rivera Transport', 'amount' => 1740.00, 'status' => 'Open',   'date' => 'Today · 8:45 AM',  'recordedBy' => 'Maya Reyes', 'remarks' => ''],
+        ];
+
+        $this->view('cashier/collections', [
+            'todayLabel' => date('l, F j, Y'),
+            'collections' => $collections,
+        ]);
     }
 }

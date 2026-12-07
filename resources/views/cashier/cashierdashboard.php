@@ -3,117 +3,168 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#032b01">
-    <title>Cashier Dashboard · ALTSCOLLECT</title>
+    <meta name="theme-color" content="#f3f5fb">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>Cashier desk · ALTSCOLLECT</title>
     <link rel="stylesheet" href="/assets/css/cashier.css">
 </head>
 <body>
-    <!-- <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
-        <symbol id="i-banknote" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
-        <symbol id="i-document" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8"/></symbol>
-        <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
-        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></symbol>
-        <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
-        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
-        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-    </svg> -->
-
+    <?php
+    $openCount = count(array_filter($collections, fn (array $collection) => $collection['status'] === 'Open'));
+    $closedCount = count($collections) - $openCount;
+    ?>
     <div class="dashboard">
+
+        <!-- Sidebar -->
         <aside class="sidebar">
-            <a class="brand" href="#overview" aria-label="ALTSCOLLECT dashboard home">
-                ALTSCOLLECT
+            <a class="brand" href="/cashierdashboard" aria-label="ALTSCOLLECT cashier home">
+                <span class="brand-mark" aria-hidden="true">A</span>
+                <span class="brand-text">
+                    ALTSCOLLECT
+                    <small>Collections desk</small>
+                </span>
             </a>
-            <nav class="nav" aria-label="Dashboard modules">
-                <a class="nav-link is-active" href="#overview" aria-current="page">
-                    <use href="/cashierdashboard"/>Overview
+
+            <nav class="nav" aria-label="Cashier modules">
+                <a class="nav-link is-active" href="/cashierdashboard" aria-current="page">
+                    <?= icon('grid', 'nav-icon') ?>
+                    Overview
                 </a>
-             
-                <a class="nav-link" href="/collections">Collections History</a>
-                
-                <a class="nav-link" href="#receipts"><use href="#i-document"/> Receipts</a>
+                <a class="nav-link" href="/collections">
+                    <?= icon('banknote', 'nav-icon') ?>
+                    Collections history
+                </a>
+                <a class="nav-link" href="#pending-payments">
+                    <?= icon('document', 'nav-icon') ?>
+                    Receipts
+                </a>
             </nav>
+
             <div class="sidebar-user">
-               <a class="icon-btn icon-btn--light" href="/logout" aria-label="Sign out">  
-                <span class="avatar">C</span>
-                <use href="/auth/login.php"/>   
-            </a>
-                <span class="user-meta"><strong>Cashier</strong></span>
-                
-             
+                <span class="avatar" aria-hidden="true">C</span>
+                <span class="user-meta">
+                    <strong><?= e($profile['name']) ?></strong>
+                    <small><?= e($profile['role']) ?></small>
+                </span>
+                <a class="icon-btn icon-btn--light" href="/logout" aria-label="Sign out">
+                    <?= icon('logout') ?>
+                </a>
             </div>
         </aside>
-
+        <!-- /Sidebar -->
+  
         <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h1>Cashier desk</h1>
+                    <p><?= e($todayLabel) ?></p>
+                </div>
+                <div class="topbar-actions">
+                    <span class="period-label">Today</span>
+                    <button class="icon-btn notification" type="button" aria-label="Notifications">
+                        <?= icon('bell') ?>
+                        <span class="ping" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </header>
 
             <main class="content" id="overview">
                 <section class="welcome" aria-labelledby="welcome-title">
                     <div>
                         <p class="eyebrow">Cashier dashboard</p>
-                        <h2 id="welcome-title">Welcome back, Cashier</h2>
-                        <p class="welcome-copy">Here’s your collection activity for today.</p>
+                        <h2 id="welcome-title">Welcome back, <?= e($profile['name']) ?></h2>
+                        <p class="welcome-copy">Record remittances and keep every taxi ledger balanced before the desk closes.</p>
                     </div>
+                    <span class="welcome-date"><?= e($todayLabel) ?></span>
                 </section>
 
                 <section class="stats" aria-label="Collection summary">
                     <article class="stat-card">
-                        <div class="stat-top"><span class="stat-label">Total Collected today</span></div>
-                        <p class="stat-value">2000</p>
+                        <div class="stat-top">
+                            <span class="stat-label">Collected today</span>
+                            <span class="stat-icon" aria-hidden="true"><?= icon('banknote') ?></span>
+                        </div>
+                        <p class="stat-value" id="stat-collected"><?= e(money($summary['totalCollected'])) ?></p>
+                        <p class="stat-note" id="stat-collected-note"><?= $closedCount ?> of <?= (int) $summary['transactions'] ?> collections closed</p>
                     </article>
                     <article class="stat-card">
-                        <div class="stat-top"><span class="stat-label">Cooperative Share</span></div>
-                        <p class="stat-value">1120</p>
+                        <div class="stat-top">
+                            <span class="stat-label">Outstanding</span>
+                            <span class="stat-icon" aria-hidden="true"><?= icon('document') ?></span>
+                        </div>
+                        <p class="stat-value" id="stat-outstanding"><?= e(money($summary['outstanding'])) ?></p>
+                        <p class="stat-note" id="stat-outstanding-note"><?= $openCount ?> open collections</p>
                     </article>
                     <article class="stat-card">
-                        <div class="stat-top"><span class="stat-label">Owner Share</span></div>
-                      <p class="stat-value">400</p>
+                        <div class="stat-top">
+                            <span class="stat-label">Cooperative share</span>
+                            <span class="stat-icon" aria-hidden="true"><?= icon('wallet') ?></span>
+                        </div>
+                        <p class="stat-value" id="stat-coop"><?= e(money($summary['cooperativeShare'])) ?></p>
+                        <p class="stat-note">60% of settled collections</p>
                     </article>
                     <article class="stat-card">
-                        <div class="stat-top"><span class="stat-label">Total transactions</span></div>
-                        <p class="stat-value">40</p>
+                        <div class="stat-top">
+                            <span class="stat-label">Owner share</span>
+                            <span class="stat-icon" aria-hidden="true"><?= icon('users') ?></span>
+                        </div>
+                        <p class="stat-value" id="stat-owner"><?= e(money($summary['ownerShare'])) ?></p>
+                        <p class="stat-note">40% released to owners</p>
                     </article>
                 </section>
-                <section class="panel section-panel" id="collections" aria-labelledby="pending-payments-title">
+
+                <section class="panel section-panel" id="pending-payments" aria-labelledby="pending-payments-title">
                     <div class="panel-heading">
                         <div>
-                            <h3 id="pending-payments-title">Pending driver payments</h3>
-                            <p>Taxi drivers with an outstanding balance</p>
+                            <p class="eyebrow">Ledger</p>
+                            <h3 id="pending-payments-title">Driver remittances</h3>
+                            <p>Each row links a driver and taxi to its owner.</p>
                         </div>
-                        <button class="btn btn--primary" type="button" id="add-payment-button">Add payment</button>
+                        <button class="btn btn--primary" type="button" id="add-payment-button">
+                            <?= icon('plus') ?>
+                            Add payment
+                        </button>
                     </div>
                     <div class="table-wrap">
-                        <table>
+                        <table class="table--payments">
                             <thead>
                                 <tr>
                                     <th scope="col">Driver</th>
                                     <th scope="col">Taxi unit</th>
-                                    <th scope="col">Amount due</th>
+                                    <th scope="col">Owner</th>
+                                    <th scope="col" class="td-num">Amount</th>
                                     <th scope="col">Status</th>
-                                    <th scope ="col">Date </th>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Remarks</th>
                                 </tr>
                             </thead>
                             <tbody id="payment-rows">
-                                        <tr>
-                                            <td>John doe</td>
-                                            <td>Txi-200</td>
-                                            <td>1000</td>
-                                            <td><span class="payment-status-pending">Pending</span></td>
-                                            <td>2020-10-2</td>
-                                        </tr>
-                                          <tr>
-                                            <td>John doe</td>
-                                            <td>Txi-200</td>
-                                            <td>1000</td>
-                                            <td><span class="payment-status-paid">Paid</span></td>
-                                            <td>2020-10-2</td>
-                                        </tr>
-
+                                <?php foreach ($collections as $collection): ?>
+                                    <tr data-amount="<?= e((string) $collection['amount']) ?>" data-status="<?= e($collection['status']) ?>">
+                                        <td><strong><?= e($collection['driver']) ?></strong></td>
+                                        <td><span class="mono"><?= e($collection['unit']) ?></span></td>
+                                        <td><?= e($collection['owner']) ?></td>
+                                        <td class="td-num"><?= e(money($collection['amount'])) ?></td>
+                                        <td>
+                                            <span class="<?= $collection['status'] === 'Closed' ? 'payment-status-paid' : 'payment-status-pending' ?>">
+                                                <?= e($collection['status']) ?>
+                                            </span>
+                                        </td>
+                                        <td><?= e($collection['date']) ?></td>
+                                        <td><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
                             </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" id="payment-summary">Showing <?= count($collections) ?> collections · <?= $openCount ?> open</td>
+                                    <td class="td-num"><strong id="payment-outstanding"><?= e(money($summary['outstanding'])) ?></strong></td>
+                                    <td colspan="3">Total outstanding</td>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
                 </section>
-
             </main>
         </div>
     </div>
@@ -128,26 +179,44 @@
             </div>
             <label>
                 Driver
-                <input name="driver" type="text" required>
+                <select name="driver" required>
+                    <option value="" disabled selected>Select driver</option>
+                    <?php foreach ($drivers as $driver): ?>
+                        <option value="<?= e($driver) ?>"><?= e($driver) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </label>
             <label>
                 Taxi unit
-                <input name="unit" type="text" required>
+                <select name="unit" id="payment-unit" required>
+                    <option value="" disabled selected>Select taxi</option>
+                    <?php foreach ($taxis as $taxi): ?>
+                        <option value="<?= e($taxi['number']) ?>" data-owner="<?= e($taxi['owner']) ?>"><?= e($taxi['number']) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </label>
             <label>
-                Amount due
+                Owner
+                <input id="payment-owner" type="text" placeholder="Filled from the taxi" readonly>
+            </label>
+            <label>
+                Amount
                 <input name="amount" type="number" min="0" step="0.01" required>
             </label>
             <label>
                 Status
                 <select name="status" required>
-                    <option value="Pending">Pending</option>
-                    <option value="Paid">Paid</option>
+                    <option value="Open">Open</option>
+                    <option value="Closed">Closed</option>
                 </select>
             </label>
             <label>
-                Date
-                <input name="date" type="date" required>
+                Collection date
+                <input name="date" type="date" value="<?= e(date('Y-m-d')) ?>" required>
+            </label>
+            <label>
+                Remarks
+                <input name="remarks" type="text" placeholder="Optional">
             </label>
             <div class="payment-dialog__actions">
                 <button class="btn" type="button" id="cancel-payment-button">Cancel</button>
@@ -161,16 +230,56 @@
         const paymentForm = document.getElementById('payment-form');
         const paymentRows = document.getElementById('payment-rows');
 
+        const formatMoney = (value) => Number(value).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+
+        const formatDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+        });
+
+        const refreshSummary = () => {
+            const rows = [...paymentRows.querySelectorAll('tr')];
+            const closedRows = rows.filter((row) => row.dataset.status === 'Closed');
+            const openRows = rows.filter((row) => row.dataset.status === 'Open');
+            const collected = closedRows.reduce((total, row) => total + Number(row.dataset.amount), 0);
+            const outstanding = openRows.reduce((total, row) => total + Number(row.dataset.amount), 0);
+
+            document.getElementById('stat-collected').textContent = formatMoney(collected);
+            document.getElementById('stat-collected-note').textContent = `${closedRows.length} of ${rows.length} collections closed`;
+            document.getElementById('stat-outstanding').textContent = formatMoney(outstanding);
+            document.getElementById('stat-outstanding-note').textContent = `${openRows.length} open collections`;
+            document.getElementById('stat-coop').textContent = formatMoney(collected * 0.6);
+            document.getElementById('stat-owner').textContent = formatMoney(collected * 0.4);
+            document.getElementById('payment-summary').textContent = `Showing ${rows.length} collections · ${openRows.length} open`;
+            document.getElementById('payment-outstanding').textContent = formatMoney(outstanding);
+        };
+
+        // The owner is not picked separately: it comes from the taxi
+        // (taxis.owner_id), so it always matches the selected unit.
+        const unitSelect = document.getElementById('payment-unit');
+        const ownerField = document.getElementById('payment-owner');
+        const selectedOwner = () => unitSelect.selectedOptions[0]?.dataset.owner ?? '';
+
+        unitSelect.addEventListener('change', () => {
+            ownerField.value = selectedOwner();
+        });
+
         document.getElementById('add-payment-button').addEventListener('click', () => {
             paymentDialog.showModal();
         });
 
-        document.getElementById('close-payment-dialog').addEventListener('click', () => {
+        document.getElementById('cancel-payment-button').addEventListener('click', () => {
             paymentDialog.close();
         });
 
-        document.getElementById('cancel-payment-button').addEventListener('click', () => {
-            paymentDialog.close();
+        paymentDialog.addEventListener('click', (event) => {
+            if (event.target === paymentDialog) {
+                paymentDialog.close();
+            }
         });
 
         paymentForm.addEventListener('submit', (event) => {
@@ -178,22 +287,35 @@
 
             const formData = new FormData(paymentForm);
             const row = document.createElement('tr');
+            const amount = Number(formData.get('amount'));
+            const status = formData.get('status');
+            const date = formData.get('date');
+            const remarks = String(formData.get('remarks') ?? '').trim();
             const values = [
                 formData.get('driver'),
                 formData.get('unit'),
-                formData.get('amount'),
-                formData.get('status'),
-                formData.get('date'),
+                selectedOwner(),
+                formatMoney(amount),
+                status,
+                formatDate(date),
+                remarks === '' ? '—' : remarks,
             ];
+
+            row.dataset.amount = amount;
+            row.dataset.status = status;
 
             values.forEach((value, index) => {
                 const cell = document.createElement('td');
 
                 if (index === 3) {
-                    const status = document.createElement('span');
-                    status.className = value === 'Paid' ? 'payment-status-paid' : 'payment-status-pending';
-                    status.textContent = value;
-                    cell.append(status);
+                    cell.className = 'td-num';
+                }
+
+                if (index === 4) {
+                    const badge = document.createElement('span');
+                    badge.className = value === 'Closed' ? 'payment-status-paid' : 'payment-status-pending';
+                    badge.textContent = value;
+                    cell.append(badge);
                 } else {
                     cell.textContent = value;
                 }
@@ -202,7 +324,9 @@
             });
 
             paymentRows.append(row);
+            refreshSummary();
             paymentForm.reset();
+            ownerField.value = '';
             paymentDialog.close();
         });
     </script>

@@ -174,9 +174,10 @@ legend {
     color: #fff;
 }
 
-.nav-link.is-active,
+body:not(:has(.module:target)) .nav-link.is-active,
 body:has(#taxi-management:target) .nav-link[href="#taxi-management"],
 body:has(#driver-management:target) .nav-link[href="#driver-management"],
+body:has(#owners:target) .nav-link[href="#owners"],
 body:has(#daily-collections:target) .nav-link[href="#daily-collections"],
 body:has(#financial-records:target) .nav-link[href="#financial-records"],
 body:has(#reports:target) .nav-link[href="#reports"],
@@ -278,6 +279,14 @@ body:has(#settings:target) .nav-link[href="#settings"] {
     transform: translateY(-1px);
     background: var(--primary-hover);
     box-shadow: 0 9px 18px rgba(1, 43, 0, 0.22);
+}
+
+.nav-link:focus-visible,
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.search:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .btn--ghost {
@@ -425,8 +434,8 @@ body:has(#settings:target) .nav-link[href="#settings"] {
 .content {
     display: grid;
     align-content: start;
-    gap: 56px;
-    padding: 30px 32px 48px;
+    gap: 42px;
+    padding: 28px 32px 46px;
 }
 
 .stat-grid {
@@ -532,6 +541,7 @@ body:has(#settings:target) .nav-link[href="#settings"] {
 
 .module {
     display: grid;
+    min-width: 0;
     gap: 16px;
     scroll-margin-top: 92px;
 }
@@ -562,6 +572,7 @@ body:has(#settings:target) .nav-link[href="#settings"] {
 }
 
 .panel {
+    min-width: 0;
     padding: 20px;
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-lg);
@@ -591,12 +602,19 @@ body:has(#settings:target) .nav-link[href="#settings"] {
 
 .table-wrap {
     overflow-x: auto;
+    contain: paint;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
 }
 
 table {
     width: 100%;
     min-width: 640px;
     border-collapse: collapse;
+}
+
+.table--wide {
+    min-width: 760px;
 }
 
 th {
@@ -609,6 +627,7 @@ th {
     letter-spacing: 1.1px;
     text-transform: uppercase;
     text-align: left;
+    white-space: nowrap;
 }
 
 td {
@@ -637,6 +656,10 @@ td small {
     margin-top: 2px;
     color: var(--muted);
     font-size: 11.5px;
+}
+
+td .badge {
+    margin-top: 5px;
 }
 
 .td-num {
@@ -1263,6 +1286,19 @@ form {
 
     .module-actions .btn--ghost {
         display: none;
+    }
+
+    .topbar {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .topbar-actions .icon-btn {
+        display: none;
+    }
+
+    .topbar-actions .btn {
+        white-space: nowrap;
     }
 }
 

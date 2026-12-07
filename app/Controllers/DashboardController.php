@@ -56,57 +56,72 @@ class DashboardController extends Controller
         // integrating. TODO(backend) markers show the exact swap points.
         // -----------------------------------------------------------------
 
-        // TODO(backend): seed from the units table.
-        // status values drive the badge colours: "On trip" / "Available" /
-        // "Maintenance" / "Off duty".
+        // TODO(backend): seed from the taxis table (taxi_number, plate_number,
+        // owner via owner_id).
         $taxiUnits = [
-            ['unit' => 'TX-01', 'model' => 'Toyota Vios',        'plate' => 'GDX-2841', 'driver' => 'A. Bennett', 'status' => 'On trip',     'statusTone' => 'badge--violet', 'trips' => 14],
-            ['unit' => 'TX-02', 'model' => 'Toyota Vios',        'plate' => 'GDX-1102', 'driver' => 'C. Ortega',  'status' => 'Available',   'statusTone' => 'badge--green',  'trips' => 11],
-            ['unit' => 'TX-03', 'model' => 'Honda City',         'plate' => 'MKT-9034', 'driver' => 'D. Kim',     'status' => 'On trip',     'statusTone' => 'badge--violet', 'trips' => 9],
-            ['unit' => 'TX-04', 'model' => 'Toyota Wigo',        'plate' => 'KLM-5527', 'driver' => 'M. Adeyemi', 'status' => 'Maintenance', 'statusTone' => 'badge--amber',  'trips' => 0],
-            ['unit' => 'TX-05', 'model' => 'Mitsubishi Mirage',  'plate' => 'PZT-1188', 'driver' => 'T. Nguyen',  'status' => 'Available',   'statusTone' => 'badge--green',  'trips' => 7],
-            ['unit' => 'TX-06', 'model' => 'Hyundai Reina',      'plate' => 'HNR-7310', 'driver' => 'S. Wallace', 'status' => 'Off duty',    'statusTone' => 'badge--slate',  'trips' => 0],
+            ['id' => 1, 'unit' => 'TX-01', 'plate' => 'GDX-2841', 'owner' => 'Rivera Transport'],
+            ['id' => 2, 'unit' => 'TX-02', 'plate' => 'GDX-1102', 'owner' => 'Santos Fleet'],
+            ['id' => 3, 'unit' => 'TX-03', 'plate' => 'MKT-9034', 'owner' => 'Delgado Holdings'],
+            ['id' => 4, 'unit' => 'TX-04', 'plate' => 'KLM-5527', 'owner' => 'Mercado Transit'],
+            ['id' => 5, 'unit' => 'TX-05', 'plate' => 'PZT-1188', 'owner' => 'Rivera Transport'],
+            ['id' => 6, 'unit' => 'TX-06', 'plate' => 'HNR-7310', 'owner' => 'Delgado Holdings'],
         ];
 
         // $_GET is where a detail page/route can later be wired from the row
-        // buttons (e.g. /dashboard?unit=TX-01 focuses that unit).
+        // buttons (e.g. /dashboard?unit=1 focuses taxi id 1).
         $unitInFocus = isset($_GET['unit']) ? e((string) $_GET['unit']) : '';
 
-        // Overview stat cards ("of" adds the smaller suffix, e.g. "9 of 12 units").
+        // Overview stat cards ("of" adds the smaller suffix, e.g. "38 of 96 today").
+        // "trend" is 'up', 'down' or '' (no arrow).
         $stats = [
-            ['tone' => 'stat--green',  'icon' => 'banknote', 'label' => "Today's collections",         'value' => money(48760.00), 'of' => '',             'trend' => 'up',   'detail' => '12.4% vs yesterday'],
-            ['tone' => 'stat--violet', 'icon' => 'car',      'label' => 'Active taxis',                'value' => '9',             'of' => 'of 12 units',  'trend' => 'down', 'detail' => '1 unit in maintenance'],
-            ['tone' => 'stat--amber',  'icon' => 'users',    'label' => 'Drivers on shift',            'value' => '8',             'of' => 'of 9 drivers', 'trend' => 'up',   'detail' => 'next shift starts 10:00 PM'],
-            ['tone' => 'stat--slate',  'icon' => 'wallet',   'label' => 'Net income (month to date)',  'value' => money(1284300.00), 'of' => '',           'trend' => 'up',   'detail' => '6.1% above target'],
+            ['tone' => 'stat--green',  'icon' => 'banknote', 'label' => "Today's collections", 'value' => money(48760.00), 'of' => '',            'trend' => 'up', 'detail' => '12.4% vs yesterday'],
+            ['tone' => 'stat--violet', 'icon' => 'car',      'label' => 'Registered taxis',    'value' => '6',             'of' => '',            'trend' => '',   'detail' => 'across 4 owners'],
+            ['tone' => 'stat--amber',  'icon' => 'users',    'label' => 'Registered drivers',  'value' => '6',             'of' => '',            'trend' => '',   'detail' => 'on file'],
+            ['tone' => 'stat--slate',  'icon' => 'document', 'label' => 'Open collections',    'value' => '38',            'of' => 'of 96 today', 'trend' => '',   'detail' => 'awaiting close'],
         ];
 
         // Sidebar modules. "group" controls the sidebar heading; "count" is optional.
         $modules = [
-            ['id' => 'taxi-management',     'label' => 'Taxi Management',     'icon' => 'car',      'count' => '12', 'group' => 'menu'],
-            ['id' => 'driver-management',   'label' => 'Driver Management',   'icon' => 'users',    'count' => '9',  'group' => 'menu'],
+            ['id' => 'taxi-management',     'label' => 'Taxi Management',     'icon' => 'car',      'count' => '6',  'group' => 'menu'],
+            ['id' => 'driver-management',   'label' => 'Driver Management',   'icon' => 'users',    'count' => '6',  'group' => 'menu'],
+            ['id' => 'owners',              'label' => 'Owners',              'icon' => 'building', 'count' => '5',  'group' => 'menu'],
             ['id' => 'daily-collections',   'label' => 'Daily Collections',   'icon' => 'banknote', 'count' => '',   'group' => 'menu'],
             ['id' => 'financial-records',   'label' => 'Financial Records',   'icon' => 'wallet',   'count' => '',   'group' => 'menu'],
             ['id' => 'reports',             'label' => 'Reports',             'icon' => 'document', 'count' => '',   'group' => 'menu'],
             ['id' => 'settings',            'label' => 'Settings',            'icon' => 'gear',     'count' => '',   'group' => 'system'],
         ];
 
-        // TODO(backend): seed from the drivers table.
+        // TODO(backend): seed from the drivers table (name, contact_number,
+        // address, application_date). "initials" is display-only.
         $drivers = [
-            ['initials' => 'AB', 'name' => 'A. Bennett', 'experience' => '8 yrs experience',  'license' => 'DL-18-262433', 'phone' => '555-0142', 'shift' => '6:00 AM – 2:00 PM',  'status' => 'On trip',   'statusTone' => 'badge--violet', 'rating' => 4.8],
-            ['initials' => 'CO', 'name' => 'C. Ortega',  'experience' => '5 yrs experience',  'license' => 'DL-16-108772', 'phone' => '555-0177', 'shift' => '6:00 AM – 2:00 PM',  'status' => 'Available', 'statusTone' => 'badge--green',  'rating' => 4.7],
-            ['initials' => 'DK', 'name' => 'D. Kim',     'experience' => '3 yrs experience',  'license' => 'DL-19-334105', 'phone' => '555-0129', 'shift' => '2:00 PM – 10:00 PM', 'status' => 'On trip',   'statusTone' => 'badge--violet', 'rating' => 4.9],
-            ['initials' => 'MA', 'name' => 'M. Adeyemi', 'experience' => '10 yrs experience', 'license' => 'DL-15-998214', 'phone' => '555-0186', 'shift' => '2:00 PM – 10:00 PM', 'status' => 'On leave',  'statusTone' => 'badge--amber',  'rating' => 4.6],
-            ['initials' => 'SW', 'name' => 'S. Wallace', 'experience' => '6 yrs experience',  'license' => 'DL-17-441083', 'phone' => '555-0163', 'shift' => '10:00 PM – 6:00 AM', 'status' => 'Off duty',  'statusTone' => 'badge--slate',  'rating' => 4.5],
-            ['initials' => 'TN', 'name' => 'T. Nguyen',  'experience' => '2 yrs experience',  'license' => 'DL-14-209865', 'phone' => '555-0191', 'shift' => '10:00 PM – 6:00 AM', 'status' => 'On trip',   'statusTone' => 'badge--violet', 'rating' => 4.4],
+            ['id' => 1, 'initials' => 'AB', 'name' => 'A. Bennett', 'contact' => '555-0142', 'address' => '14 Mabini St., Quezon City',    'applied' => 'Mar 12, 2019'],
+            ['id' => 2, 'initials' => 'CO', 'name' => 'C. Ortega',  'contact' => '555-0177', 'address' => '8 Rizal Ave., Manila',          'applied' => 'Jun 3, 2021'],
+            ['id' => 3, 'initials' => 'DK', 'name' => 'D. Kim',     'contact' => '555-0129', 'address' => '27 Luna St., Pasig',            'applied' => 'Jan 18, 2023'],
+            ['id' => 4, 'initials' => 'MA', 'name' => 'M. Adeyemi', 'contact' => '555-0186', 'address' => '5 Bonifacio Rd., Makati',       'applied' => 'Sep 9, 2016'],
+            ['id' => 5, 'initials' => 'SW', 'name' => 'S. Wallace', 'contact' => '555-0163', 'address' => '102 Aguinaldo Hwy., Cavite',    'applied' => 'Feb 22, 2020'],
+            ['id' => 6, 'initials' => 'TN', 'name' => 'T. Nguyen',  'contact' => '555-0191', 'address' => '33 Del Pilar St., Mandaluyong', 'applied' => 'Nov 4, 2024'],
         ];
 
-        // TODO(backend): today's receipts — typically the newest N rows, newest first.
+        // TODO(backend): seed from the owners table (name, contact_number,
+        // address). taxis / open / collected are derived from taxis and
+        // collections, not stored on the owner.
+        $owners = [
+            ['id' => 1, 'name' => 'Rivera Transport', 'contact' => '+1 (555) 0102', 'address' => '210 Katipunan Ave., Quezon City', 'taxis' => 2, 'open' => 2, 'collected' => 14260.00],
+            ['id' => 2, 'name' => 'Delgado Holdings', 'contact' => '+1 (555) 0114', 'address' => '45 Shaw Blvd., Pasig',            'taxis' => 2, 'open' => 1, 'collected' => 11840.00],
+            ['id' => 3, 'name' => 'Santos Fleet',     'contact' => '+1 (555) 0126', 'address' => '9 Taft Ave., Manila',             'taxis' => 1, 'open' => 0, 'collected' => 9420.00],
+            ['id' => 4, 'name' => 'Mercado Transit',  'contact' => '+1 (555) 0138', 'address' => '61 Ayala Ave., Makati',           'taxis' => 1, 'open' => 0, 'collected' => 7980.00],
+            ['id' => 5, 'name' => 'Cruz Mobility',    'contact' => '+1 (555) 0149', 'address' => '17 Ortigas Ave., San Juan',       'taxis' => 0, 'open' => 0, 'collected' => 0.00],
+        ];
+
+        // TODO(backend): today's collections — typically the newest N rows,
+        // newest first. Each row is one collections record: taxi (+ its owner),
+        // driver, recorded_by user, amount, remarks, status Open/Closed.
         $receipts = [
-            ['id' => 'RC-9621', 'time' => '7:42 AM', 'unit' => 'TX-01', 'driver' => 'A. Bennett', 'method' => 'Cash',    'methodTone' => 'badge--slate',  'amount' => 425.00],
-            ['id' => 'RC-9622', 'time' => '8:05 AM', 'unit' => 'TX-02', 'driver' => 'C. Ortega',  'method' => 'Digital', 'methodTone' => 'badge--violet', 'amount' => 380.00],
-            ['id' => 'RC-9623', 'time' => '8:21 AM', 'unit' => 'TX-03', 'driver' => 'D. Kim',     'method' => 'Cash',    'methodTone' => 'badge--slate',  'amount' => 512.00],
-            ['id' => 'RC-9624', 'time' => '9:02 AM', 'unit' => 'TX-05', 'driver' => 'T. Nguyen',  'method' => 'Card',    'methodTone' => 'badge--green',  'amount' => 347.00],
-            ['id' => 'RC-9625', 'time' => '9:36 AM', 'unit' => 'TX-01', 'driver' => 'A. Bennett', 'method' => 'Digital', 'methodTone' => 'badge--violet', 'amount' => 460.00],
+            ['id' => 'RC-9621', 'time' => '7:42 AM', 'unit' => 'TX-01', 'owner' => 'Rivera Transport', 'driver' => 'A. Bennett', 'recordedBy' => 'Maya Reyes', 'amount' => 425.00, 'remarks' => '',                    'status' => 'Open',   'statusTone' => 'badge--amber'],
+            ['id' => 'RC-9622', 'time' => '8:05 AM', 'unit' => 'TX-02', 'owner' => 'Santos Fleet',     'driver' => 'C. Ortega',  'recordedBy' => 'Grace Tan',  'amount' => 380.00, 'remarks' => '',                    'status' => 'Closed', 'statusTone' => 'badge--green'],
+            ['id' => 'RC-9623', 'time' => '8:21 AM', 'unit' => 'TX-03', 'owner' => 'Delgado Holdings', 'driver' => 'D. Kim',     'recordedBy' => 'Maya Reyes', 'amount' => 512.00, 'remarks' => 'Short 50.00, to follow', 'status' => 'Open',   'statusTone' => 'badge--amber'],
+            ['id' => 'RC-9624', 'time' => '9:02 AM', 'unit' => 'TX-05', 'owner' => 'Rivera Transport', 'driver' => 'T. Nguyen',  'recordedBy' => 'Grace Tan',  'amount' => 347.00, 'remarks' => '',                    'status' => 'Closed', 'statusTone' => 'badge--green'],
+            ['id' => 'RC-9625', 'time' => '9:36 AM', 'unit' => 'TX-01', 'owner' => 'Rivera Transport', 'driver' => 'A. Bennett', 'recordedBy' => 'Maya Reyes', 'amount' => 460.00, 'remarks' => '',                    'status' => 'Open',   'statusTone' => 'badge--amber'],
         ];
 
         $receiptCount     = 96;        // total receipts issued today
@@ -114,10 +129,10 @@ class DashboardController extends Controller
 
         // type: "money" is formatted as an amount; "count" prints the raw number.
         $collectionsSummary = [
-            ['label' => 'Cash',             'value' => 31250.00, 'type' => 'money'],
-            ['label' => 'Digital wallets',  'value' => 14910.00, 'type' => 'money'],
-            ['label' => 'Fleet card',       'value' => 2600.00,  'type' => 'money'],
-            ['label' => 'Trips completed',  'value' => 118,      'type' => 'count'],
+            ['label' => 'Closed collections',  'value' => 30340.00, 'type' => 'money'],
+            ['label' => 'Open collections',    'value' => 18420.00, 'type' => 'money'],
+            ['label' => 'Records today',       'value' => 96,       'type' => 'count'],
+            ['label' => 'Taxis remitted',      'value' => 6,        'type' => 'count'],
         ];
 
         // Last 7 days of collections. "height" is the bar height in percent.
@@ -159,8 +174,8 @@ class DashboardController extends Controller
         // successful save.
         $profile = [
             'name'  => 'Alex Danvers',
+            'username' => 'adanvers',
             'email' => 'admin@altscollect.com',
-            'phone' => '555-0100',
             'role'  => 'Fleet administrator',
         ];
 
@@ -189,6 +204,7 @@ class DashboardController extends Controller
             'stats'              => $stats,
             'modules'            => $modules,
             'drivers'            => $drivers,
+            'owners'             => $owners,
             'receipts'           => $receipts,
             'receiptCount'       => $receiptCount,
             'totalCollected'     => $totalCollected,
@@ -232,6 +248,7 @@ class DashboardController extends Controller
             'post_day_close'   => 'daily-collections',
             'add_taxi'         => 'taxi-management',
             'add_driver'       => 'driver-management',
+            'add_owner'        => 'owners',
             'new_entry'        => 'financial-records',
             'save_profile'     => 'settings',
             'save_preferences' => 'settings',
