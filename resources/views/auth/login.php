@@ -72,6 +72,7 @@
             </form>
 
             <p class="signup">Don't have an account? <a class="text-link" href="/register">Create one</a></p>
+            <p class="signup signup--secondary">Meet <a class="text-link" href="/team">Our Development Team</a></p>
         </section>
     </main>
 </body>

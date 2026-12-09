@@ -6,6 +6,7 @@ use App\Controllers\LoginController;
 use App\Controllers\RegisterController;
 use App\Controllers\UserController;
 use App\Controllers\CashierController;
+use App\Controllers\TeamController;
 
 $router->get('/users', [UserController::class, 'index']);
 
@@ -34,3 +35,6 @@ $router->post('/dashboard/action', [DashboardController::class, 'handle']);
 //Cashier
 $router->get('/cashierdashboard', [CashierController::class, 'cashierdashboard']);
 $router->get('/collections', [CashierController::class, 'collections']);
+
+// Public Development Team directory (accessible without signing in).
+$router->get('/team', [TeamController::class, 'index']);

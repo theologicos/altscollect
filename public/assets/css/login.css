@@ -227,6 +227,10 @@ h1 {
     font-size: inherit;
 }
 
+.signup--secondary {
+    margin-top: 10px;
+}
+
 .page-note {
     position: absolute;
     z-index: 1;

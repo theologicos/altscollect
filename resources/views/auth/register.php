@@ -63,6 +63,7 @@
             </form>
 
             <p class="signup">Already have an account? <a class="text-link" href="/login">Sign in</a></p>
+            <p class="signup signup--secondary">Meet <a class="text-link" href="/team">Our Development Team</a></p>
         </section>
     </main>
 </body>
