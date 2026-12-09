@@ -40,10 +40,6 @@
                     <?= icon('banknote', 'nav-icon') ?>
                     Collections history
                 </a>
-                <a class="nav-link" href="#pending-payments">
-                    <?= icon('document', 'nav-icon') ?>
-                    Receipts
-                </a>
             </nav>
 
             <div class="sidebar-user">

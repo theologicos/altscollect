@@ -40,10 +40,6 @@
                     <?= icon('banknote', 'nav-icon') ?>
                     Collections history
                 </a>
-                <a class="nav-link" href="/cashierdashboard#pending-payments">
-                    <?= icon('document', 'nav-icon') ?>
-                    Receipts
-                </a>
             </nav>
 
             <div class="sidebar-user">
@@ -102,7 +98,7 @@
                         <div>
                             <p class="eyebrow">History</p>
                             <h3 id="pending-payments-title">All collections today</h3>
-                            <p><?= count($collections) ?> records · <?= $openCollections ?> awaiting close</p>
+                            <p><?= count($collections) ?> records · <?= $openCollections ?> awaiting close · select a row to view its receipt</p>
                         </div>
                         <a class="btn btn--primary" href="/cashierdashboard#pending-payments"><?= icon('plus') ?> Record collection</a>
                     </div>
@@ -122,7 +118,9 @@
                             </thead>
                             <tbody>
                                 <?php foreach ($collections as $collection): ?>
-                                    <tr>
+                                    <tr class="row-clickable" tabindex="0"
+                                        aria-label="View receipt for <?= e($collection['id']) ?>"
+                                        data-collection="<?= e(json_encode($collection)) ?>">
                                         <td data-label="Collection"><strong class="mono"><?= e($collection['id']) ?></strong></td>
                                         <td data-label="Driver"><?= e($collection['driver']) ?></td>
                                         <td data-label="Taxi unit"><span class="mono"><?= e($collection['unit']) ?></span></td>
@@ -133,8 +131,8 @@
                                                 <?= e($collection['status']) ?>
                                             </span>
                                         </td>
-                                        <td data-label="Recorded"><?= e($collection['date']) ?><small>by <?= e($collection['recordedBy']) ?></small></td>
-                                        <td data-label="Remarks"><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
+                                        <td><?= e($collection['date']) ?><small>by <?= e($collection['recordedBy']) ?></small></td>
+                                        <td><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -151,6 +149,5 @@
             </main>
         </div>
     </div>
-    <script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

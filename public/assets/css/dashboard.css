@@ -16,6 +16,8 @@
     --primary: #012b00;
     --primary-hover: #053b06;
     --primary-soft: #e9f4e6;
+    --brand-accent: #4ade80;   /* logo + avatars: bright green, stands out on the dark sidebar */
+    --brand-accent-ink: #012b00;
     --accent: #5968d9;
     --accent-ink: #4150b8;
     --accent-soft: rgba(89, 104, 217, 0.12);
@@ -156,8 +158,8 @@ legend {
     height: 30px;
     place-items: center;
     border-radius: 9px;
-    background: var(--accent);
-    color: #fff;
+    background: var(--brand-accent);
+    color: var(--brand-accent-ink);
     font-size: 15px;
     font-weight: 800;
 }
@@ -262,8 +264,8 @@ body:has(#settings:target) .nav-link[href="#settings"] {
     height: 36px;
     place-items: center;
     border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
+    background: var(--brand-accent);
+    color: var(--brand-accent-ink);
     font-size: 12px;
     font-weight: 700;
 }
@@ -812,8 +814,8 @@ tfoot td strong {
     height: 32px;
     place-items: center;
     border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent-ink);
+    background: var(--green-soft);
+    color: var(--green-ink);
     font-size: 11px;
     font-weight: 700;
 }
