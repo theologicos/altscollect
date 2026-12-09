@@ -7,7 +7,9 @@
 body {
     min-width: 320px;
     min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
+    overflow-x: hidden;
 }
 
 button,
@@ -23,9 +25,10 @@ a {
     position: relative;
     display: grid;
     min-height: 100vh;
+    min-height: 100dvh;
     place-items: center;
     overflow: hidden;
-    padding: 48px 24px 72px;
+    padding: 40px 24px 56px;
     background: #f3f5fb;
     font-family: "DM Sans", sans-serif;
 }
@@ -97,9 +100,10 @@ a {
 .eyebrow {
     margin: 0 0 10px;
     color: #0a5a00;
-    font-size: 30px;
+    font-size: clamp(18px, 5vw, 28px);
     font-weight: 700;
     letter-spacing: 1.5px;
+    line-height: 1.15;
 }
 
 h1 {
@@ -246,15 +250,33 @@ h1 {
 
 @media (max-width: 480px) {
     .page {
-        padding: 24px 16px 64px;
+        padding: 20px 14px 36px;
     }
 
     .card {
-        padding: 34px 26px 30px;
+        padding: 28px 20px 24px;
         border-radius: 16px;
     }
 
     .intro {
-        margin-top: 32px;
+        margin: 24px 0 22px;
+    }
+
+    .field input {
+        font-size: 16px;
+    }
+
+    .signup {
+        margin-top: 20px;
+        line-height: 1.8;
+    }
+
+    .signup--secondary {
+        margin-top: 8px;
+    }
+
+    .signup .text-link {
+        display: inline-block;
+        padding: 6px 4px;
     }
 }

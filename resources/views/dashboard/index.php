@@ -29,13 +29,19 @@
 </head>
 <body>
     <div class="dashboard">
+        <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
         <!-- ============ Sidebar ============ -->
-        <aside class="sidebar">
-            <a class="brand" href="#overview" aria-label="ALTSCOLLECT dashboard home">
-                <span class="brand-mark" aria-hidden="true">A</span>
-                ALTSCOLLECT
-            </a>
+        <aside class="sidebar" id="dashboard-sidebar" aria-label="Dashboard navigation" data-nav-drawer>
+            <div class="sidebar-top">
+                <a class="brand" href="#overview" aria-label="ALTSCOLLECT dashboard home">
+                    <span class="brand-mark" aria-hidden="true">A</span>
+                    ALTSCOLLECT
+                </a>
+                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
+                    <?= icon('close') ?>
+                </button>
+            </div>
 
             <nav class="nav" aria-label="Dashboard modules">
                 <a class="nav-link is-active" href="#overview">
@@ -73,9 +79,21 @@
         <!-- ============ Workspace ============ -->
         <div class="workspace">
             <header class="topbar">
-                <div class="topbar-title">
-                    <h1>Dashboard</h1>
-                    <p class="topbar-date"><?= e($todayLabel) ?></p>
+                <div class="topbar-leading">
+                    <button
+                        class="icon-btn mobile-menu-btn"
+                        type="button"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false"
+                        aria-controls="dashboard-sidebar"
+                        data-nav-toggle
+                    >
+                        <?= icon('menu') ?>
+                    </button>
+                    <div class="topbar-title">
+                        <h1>Dashboard</h1>
+                        <p class="topbar-date"><?= e($todayLabel) ?></p>
+                    </div>
                 </div>
 
                 <div class="topbar-actions">
@@ -104,6 +122,13 @@
                     </form>
                 </div>
             </header>
+
+            <nav class="mobile-quick-nav" aria-label="Quick section navigation">
+                <a class="quick-pill" href="#overview">Overview</a>
+                <?php foreach ($modules as $module): ?>
+                    <a class="quick-pill" href="#<?= e($module['id']) ?>"><?= e($module['label']) ?></a>
+                <?php endforeach; ?>
+            </nav>
 
             <main class="content">
 
@@ -167,9 +192,9 @@
                                     <!-- TODO(backend): link each row to the unit detail route, e.g. /unit?id=... -->
                                     <?php foreach ($taxiUnits as $unit): ?>
                                         <tr>
-                                            <td><strong><?= e($unit['unit']) ?></strong></td>
-                                            <td><?= e($unit['plate']) ?></td>
-                                            <td><?= e($unit['owner']) ?></td>
+                                            <td data-label="Taxi no."><strong><?= e($unit['unit']) ?></strong></td>
+                                            <td data-label="Plate no."><?= e($unit['plate']) ?></td>
+                                            <td data-label="Owner"><?= e($unit['owner']) ?></td>
                                             <td class="td-actions">
                                                 <a class="icon-btn" href="/dashboard?unit=<?= (int) $unit['id'] ?>#taxi-management" aria-label="View unit <?= e($unit['unit']) ?>">
                                                     <?= icon('chevron') ?>
@@ -217,7 +242,7 @@
                                 <tbody>
                                     <?php foreach ($drivers as $driver): ?>
                                         <tr>
-                                            <td>
+                                            <td data-label="Driver">
                                                 <div class="driver">
                                                     <span class="mini-avatar" aria-hidden="true"><?= e($driver['initials']) ?></span>
                                                     <span class="driver-name">
@@ -225,9 +250,9 @@
                                                     </span>
                                                 </div>
                                             </td>
-                                            <td><?= e($driver['contact']) ?></td>
-                                            <td><?= e($driver['address']) ?></td>
-                                            <td><?= e($driver['applied']) ?></td>
+                                            <td data-label="Contact no."><?= e($driver['contact']) ?></td>
+                                            <td data-label="Address"><?= e($driver['address']) ?></td>
+                                            <td data-label="Applied"><?= e($driver['applied']) ?></td>
                                             <td class="td-actions">
                                                 <a class="icon-btn" href="/dashboard?driver=<?= (int) $driver['id'] ?>#driver-management" aria-label="View driver <?= e($driver['name']) ?>">
                                                     <?= icon('chevron') ?>
@@ -282,12 +307,12 @@
                                 <tbody>
                                     <?php foreach ($owners as $owner): ?>
                                         <tr>
-                                            <td><strong><?= e($owner['name']) ?></strong></td>
-                                            <td><?= e($owner['contact']) ?></td>
-                                            <td><?= e($owner['address']) ?></td>
-                                            <td class="td-num"><?= (int) $owner['taxis'] ?></td>
-                                            <td class="td-num"><?= (int) $owner['open'] ?></td>
-                                            <td class="td-num"><?= e(money($owner['collected'])) ?></td>
+                                            <td data-label="Owner"><strong><?= e($owner['name']) ?></strong></td>
+                                            <td data-label="Contact no."><?= e($owner['contact']) ?></td>
+                                            <td data-label="Address"><?= e($owner['address']) ?></td>
+                                            <td class="td-num" data-label="Taxis"><?= (int) $owner['taxis'] ?></td>
+                                            <td class="td-num" data-label="Open"><?= (int) $owner['open'] ?></td>
+                                            <td class="td-num" data-label="Collected"><?= e(money($owner['collected'])) ?></td>
                                             <td class="td-actions">
                                                 <a class="icon-btn" href="/dashboard?owner=<?= (int) $owner['id'] ?>#owners" aria-label="View owner <?= e($owner['name']) ?>">
                                                     <?= icon('chevron') ?>
@@ -338,15 +363,17 @@
                                     <tbody>
                                         <?php foreach ($receipts as $receipt): ?>
                                             <tr>
-                                                <td>
-                                                    <strong><?= e($receipt['id']) ?></strong>
-                                                    <span class="badge <?= e($receipt['statusTone']) ?>"><?= e($receipt['status']) ?></span>
+                                                <td data-label="Receipt / status">
+                                                    <span class="cell-stack">
+                                                        <strong><?= e($receipt['id']) ?></strong>
+                                                        <span class="badge <?= e($receipt['statusTone']) ?>"><?= e($receipt['status']) ?></span>
+                                                    </span>
                                                 </td>
-                                                <td><?= e($receipt['time']) ?><small>by <?= e($receipt['recordedBy']) ?></small></td>
-                                                <td><strong><?= e($receipt['unit']) ?></strong><small><?= e($receipt['owner']) ?></small></td>
-                                                <td><?= e($receipt['driver']) ?></td>
-                                                <td><?= $receipt['remarks'] !== '' ? e($receipt['remarks']) : '—' ?></td>
-                                                <td class="td-num"><?= e(money($receipt['amount'])) ?></td>
+                                                <td data-label="Recorded"><?= e($receipt['time']) ?><small>by <?= e($receipt['recordedBy']) ?></small></td>
+                                                <td data-label="Unit / owner"><strong><?= e($receipt['unit']) ?></strong><small><?= e($receipt['owner']) ?></small></td>
+                                                <td data-label="Driver"><?= e($receipt['driver']) ?></td>
+                                                <td data-label="Remarks"><?= $receipt['remarks'] !== '' ? e($receipt['remarks']) : '—' ?></td>
+                                                <td class="td-num" data-label="Amount"><?= e(money($receipt['amount'])) ?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>
@@ -428,14 +455,14 @@
                                 <tbody>
                                     <?php foreach ($ledgerEntries as $entry): ?>
                                         <tr>
-                                            <td><?= e($entry['date']) ?></td>
-                                            <td><strong><?= e($entry['reference']) ?></strong></td>
-                                            <td><?= e($entry['category']) ?></td>
-                                            <td><span class="type type--<?= $entry['type'] === 'expense' ? 'out' : 'in' ?>"><?= $entry['type'] === 'expense' ? 'Expense' : 'Income' ?></span></td>
-                                            <td class="td-num <?= $entry['amount'] >= 0 ? 'amount-in' : 'amount-out' ?>">
+                                            <td data-label="Date"><?= e($entry['date']) ?></td>
+                                            <td data-label="Reference"><strong><?= e($entry['reference']) ?></strong></td>
+                                            <td data-label="Category"><?= e($entry['category']) ?></td>
+                                            <td data-label="Type"><span class="type type--<?= $entry['type'] === 'expense' ? 'out' : 'in' ?>"><?= $entry['type'] === 'expense' ? 'Expense' : 'Income' ?></span></td>
+                                            <td class="td-num <?= $entry['amount'] >= 0 ? 'amount-in' : 'amount-out' ?>" data-label="Amount">
                                                 <?= $entry['amount'] >= 0 ? '+' : '−' ?> <?= e(money(abs($entry['amount']))) ?>
                                             </td>
-                                            <td><span class="badge badge--plain <?= e($entry['statusTone']) ?>"><?= e($entry['status']) ?></span></td>
+                                            <td data-label="Status"><span class="badge badge--plain <?= e($entry['statusTone']) ?>"><?= e($entry['status']) ?></span></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>
@@ -594,5 +621,6 @@
             </main>
         </div>
     </div>
+    <script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

@@ -38,12 +38,17 @@ body {
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
+    overflow-x: hidden;
     background: var(--bg);
     color: var(--text);
     font-family: "DM Sans", sans-serif;
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+}
+
+body.nav-open {
+    overflow: hidden;
 }
 
 button,
@@ -116,6 +121,29 @@ svg {
     padding: 24px 16px 16px;
     background: linear-gradient(180deg, #043a0c, var(--primary) 78%);
     color: rgba(255, 255, 255, 0.85);
+}
+
+.sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sidebar-close {
+    display: none;
+}
+
+.nav-backdrop[hidden] {
+    display: none;
+}
+
+.nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(16, 24, 40, 0.52);
+    backdrop-filter: blur(2px);
 }
 
 .brand {
@@ -350,6 +378,22 @@ svg {
     backdrop-filter: blur(10px);
 }
 
+.topbar-leading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.mobile-menu-btn {
+    display: none;
+    flex-shrink: 0;
+}
+
+.topbar-title {
+    min-width: 0;
+}
+
 .topbar-title h1 {
     margin: 0;
     font-size: 21px;
@@ -377,6 +421,32 @@ svg {
     color: var(--muted);
     font-size: 11px;
     font-weight: 600;
+}
+
+.mobile-quick-nav {
+    display: none;
+}
+
+.quick-pill {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    scroll-snap-align: start;
+}
+
+.quick-pill.is-active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
 }
 
 .content {
@@ -498,6 +568,7 @@ svg {
 
 .section-panel {
     margin-top: 18px;
+    scroll-margin-top: 96px;
 }
 
 .panel-heading {
@@ -700,13 +771,59 @@ tfoot td strong {
     }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
     .sidebar {
-        width: 210px;
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 50;
+        width: min(286px, 84vw);
+        height: 100vh;
+        height: 100dvh;
+        padding: 20px 16px 16px;
+        transform: translateX(-104%);
+        transition: transform 220ms ease;
+        box-shadow: 0 24px 60px rgba(10, 18, 36, 0.35);
+    }
+
+    .sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    .sidebar-close {
+        display: grid;
+        width: 40px;
+        height: 40px;
+    }
+
+    .mobile-menu-btn {
+        display: grid;
+        width: 42px;
+        height: 42px;
     }
 
     .workspace {
-        margin-left: 210px;
+        margin-left: 0;
+    }
+
+    .mobile-quick-nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 22px;
+        border-bottom: 1px solid var(--border-soft);
+        background: var(--surface);
+        overflow-x: auto;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mobile-quick-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-link {
+        min-height: 44px;
     }
 
     .topbar,
@@ -717,51 +834,20 @@ tfoot td strong {
 }
 
 @media (max-width: 700px) {
-    .sidebar {
-        position: static;
-        width: auto;
-        height: auto;
-        gap: 14px;
-        padding: 14px 16px;
-    }
-
-    .brand-text small {
-        display: none;
-    }
-
-    .nav {
-        display: flex;
-        gap: 6px;
-        margin-top: 12px;
-        padding-bottom: 2px;
-        overflow-x: auto;
-    }
-
-    .nav-link {
-        flex: 0 0 auto;
-        padding: 8px 10px;
-        font-size: 12px;
-        white-space: nowrap;
-    }
-
-    .sidebar-user {
-        display: none;
-    }
-
-    .workspace {
-        margin-left: 0;
-    }
-
     .topbar {
-        padding: 14px 18px;
+        padding: 12px 16px;
     }
 
     .topbar-title h1 {
         font-size: 19px;
     }
 
+    .mobile-quick-nav {
+        padding: 10px 16px;
+    }
+
     .content {
-        padding: 22px 18px 38px;
+        padding: 20px 16px 36px;
     }
 
     .welcome {
@@ -772,11 +858,103 @@ tfoot td strong {
     .stats {
         gap: 12px;
     }
+
+    .panel-heading .btn {
+        width: 100%;
+        min-height: 44px;
+    }
 }
 
-@media (max-width: 460px) {
+@media (max-width: 640px) {
+    .table-wrap {
+        overflow-x: visible;
+    }
+
+    table,
+    .table--payments {
+        min-width: 0;
+    }
+
+    thead {
+        display: none;
+    }
+
+    tbody,
+    tfoot {
+        display: block;
+    }
+
+    tbody tr {
+        display: grid;
+        gap: 8px;
+        padding: 14px 4px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    tbody td {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0;
+        border-bottom: 0;
+        text-align: right;
+    }
+
+    tbody td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        text-align: left;
+    }
+
+    tbody td small {
+        text-align: right;
+    }
+
+    tfoot tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 14px;
+        border-top: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: #fafbfe;
+    }
+
+    tfoot td {
+        padding: 0;
+        border-top: 0;
+        background: transparent;
+    }
+}
+
+@media (max-width: 480px) {
     .stats {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .topbar {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .topbar-actions {
+        margin-left: auto;
+    }
+
+    .period-label {
+        display: none;
     }
 
     .panel {
@@ -788,6 +966,25 @@ tfoot td strong {
     }
 
     .welcome h2 {
-        font-size: 23px;
+        font-size: 22px;
+    }
+
+    .payment-dialog {
+        width: calc(100% - 20px);
+        padding: 18px;
+    }
+
+    .payment-dialog input,
+    .payment-dialog select {
+        font-size: 16px;
+    }
+
+    .payment-dialog__actions {
+        flex-direction: column-reverse;
+    }
+
+    .payment-dialog__actions .btn {
+        width: 100%;
+        min-height: 44px;
     }
 }

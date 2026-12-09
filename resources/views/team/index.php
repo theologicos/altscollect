@@ -35,7 +35,20 @@
                 </span>
             </a>
 
-            <nav class="site-nav" aria-label="Primary">
+            <button
+                class="menu-toggle"
+                type="button"
+                aria-label="Toggle navigation menu"
+                aria-expanded="false"
+                aria-controls="primary-site-nav"
+                data-menu-toggle
+            >
+                <?= icon('menu', 'menu-toggle__icon menu-toggle__icon--open') ?>
+                <?= icon('close', 'menu-toggle__icon menu-toggle__icon--close') ?>
+                <span>Menu</span>
+            </button>
+
+            <nav class="site-nav" id="primary-site-nav" aria-label="Primary" data-menu-panel>
                 <a class="nav-link is-active" href="/team" aria-current="page">Development Team</a>
                 <?php if ($signedIn): ?>
                     <a class="nav-link nav-link--cta" href="/dashboard">Dashboard</a>
@@ -131,5 +144,7 @@
             </div>
         </div>
     </footer>
+
+    <script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

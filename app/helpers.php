@@ -52,6 +52,8 @@ function icon(string $name, string $class = ''): string
         'chart'         => '<path d="M3 3v18h18"/><path d="M8 17v-6"/><path d="M13 17V8"/><path d="M18 17v-9"/>',
         'chevron'       => '<path d="m9 18 6-6-6-6"/>',
         'external-link' => '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+        'menu'          => '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+        'close'         => '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
     ];
 
     $inner = $paths[$name] ?? '';

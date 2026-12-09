@@ -26,7 +26,7 @@
 <body>
     <main class="page">
         <section class="card" aria-labelledby="login-title">
-            <a class="brand" href="#" aria-label="Northstar home">
+            <a class="brand" href="/" aria-label="ALTSCOLLECT home">
                 <span>ALTSCOLLECT</span>
             </a>
 

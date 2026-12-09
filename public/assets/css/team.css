@@ -29,6 +29,7 @@ body {
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
+    overflow-x: hidden;
     background: var(--bg);
     color: var(--text);
     font-family: "DM Sans", sans-serif;
@@ -144,6 +145,46 @@ h2 {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+.menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--heading);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.menu-toggle:hover {
+    background: var(--border-soft);
+}
+
+.menu-toggle__icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.menu-toggle__icon--close {
+    display: none;
+}
+
+.menu-toggle[aria-expanded="true"] .menu-toggle__icon--open {
+    display: none;
+}
+
+.menu-toggle[aria-expanded="true"] .menu-toggle__icon--close {
+    display: block;
 }
 
 .nav-link {
@@ -446,6 +487,9 @@ h2 {
 }
 
 .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 40px;
     font-weight: 600;
     text-decoration: none;
 }
@@ -479,7 +523,7 @@ h2 {
     }
 
     .team-main {
-        padding: 28px 16px 48px;
+        padding: 24px 16px 48px;
     }
 
     .team-hero {
@@ -487,24 +531,61 @@ h2 {
         padding-bottom: 18px;
     }
 
+    .team-summary {
+        white-space: normal;
+        border-radius: var(--radius);
+    }
+
     .site-footer__inner {
-        padding: 16px;
+        padding: 14px 16px;
+    }
+}
+
+@media (max-width: 640px) {
+    .site-header__inner {
+        flex-wrap: wrap;
+        gap: 10px 12px;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+        margin-left: auto;
+    }
+
+    .site-nav {
+        display: none;
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-soft);
+    }
+
+    .site-nav.is-open {
+        display: flex;
+    }
+
+    .nav-link {
+        width: 100%;
+        min-block-size: 44px;
+        justify-content: flex-start;
     }
 }
 
 @media (max-width: 480px) {
-    .site-header__inner {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .site-nav {
-        width: 100%;
+    .member-card {
+        padding: 18px;
     }
 
     .portfolio-btn {
         width: 100%;
         margin-left: 0;
+    }
+
+    .site-footer__inner {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }
 

@@ -15,14 +15,21 @@
     $collectionTotal = array_sum(array_column($collections, 'amount'));
     ?>
     <div class="dashboard">
-        <aside class="sidebar">
-            <a class="brand" href="/cashierdashboard" aria-label="ALTSCOLLECT cashier home">
-                <span class="brand-mark" aria-hidden="true">A</span>
-                <span class="brand-text">
-                    ALTSCOLLECT
-                    <small>Collections desk</small>
-                </span>
-            </a>
+        <div class="nav-backdrop" data-nav-backdrop hidden></div>
+
+        <aside class="sidebar" id="cashier-sidebar" aria-label="Cashier navigation" data-nav-drawer>
+            <div class="sidebar-top">
+                <a class="brand" href="/cashierdashboard" aria-label="ALTSCOLLECT cashier home">
+                    <span class="brand-mark" aria-hidden="true">A</span>
+                    <span class="brand-text">
+                        ALTSCOLLECT
+                        <small>Collections desk</small>
+                    </span>
+                </a>
+                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
+                    <?= icon('close') ?>
+                </button>
+            </div>
 
             <nav class="nav" aria-label="Cashier modules">
                 <a class="nav-link" href="/cashierdashboard">
@@ -53,14 +60,32 @@
 
         <div class="workspace">
             <header class="topbar">
-                <div class="topbar-title">
-                    <h1>Collections</h1>
-                    <p><?= e($todayLabel) ?></p>
+                <div class="topbar-leading">
+                    <button
+                        class="icon-btn mobile-menu-btn"
+                        type="button"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false"
+                        aria-controls="cashier-sidebar"
+                        data-nav-toggle
+                    >
+                        <?= icon('menu') ?>
+                    </button>
+                    <div class="topbar-title">
+                        <h1>Collections</h1>
+                        <p><?= e($todayLabel) ?></p>
+                    </div>
                 </div>
                 <div class="topbar-actions">
                     <a class="btn btn--back" href="/cashierdashboard"><?= icon('chevron') ?> Back to desk</a>
                 </div>
             </header>
+
+            <nav class="mobile-quick-nav" aria-label="Quick cashier navigation">
+                <a class="quick-pill" href="/cashierdashboard">Overview</a>
+                <a class="quick-pill is-active" href="/collections" aria-current="page">Collections history</a>
+                <a class="quick-pill" href="/cashierdashboard#pending-payments">Receipts</a>
+            </nav>
 
             <main class="content" id="overview">
                 <section class="welcome" aria-labelledby="welcome-title">
@@ -98,18 +123,18 @@
                             <tbody>
                                 <?php foreach ($collections as $collection): ?>
                                     <tr>
-                                        <td><strong class="mono"><?= e($collection['id']) ?></strong></td>
-                                        <td><?= e($collection['driver']) ?></td>
-                                        <td><span class="mono"><?= e($collection['unit']) ?></span></td>
-                                        <td><?= e($collection['owner']) ?></td>
-                                        <td class="td-num"><?= e(money($collection['amount'])) ?></td>
-                                        <td>
+                                        <td data-label="Collection"><strong class="mono"><?= e($collection['id']) ?></strong></td>
+                                        <td data-label="Driver"><?= e($collection['driver']) ?></td>
+                                        <td data-label="Taxi unit"><span class="mono"><?= e($collection['unit']) ?></span></td>
+                                        <td data-label="Owner"><?= e($collection['owner']) ?></td>
+                                        <td class="td-num" data-label="Amount"><?= e(money($collection['amount'])) ?></td>
+                                        <td data-label="Status">
                                             <span class="<?= $collection['status'] === 'Closed' ? 'payment-status-paid' : 'payment-status-pending' ?>">
                                                 <?= e($collection['status']) ?>
                                             </span>
                                         </td>
-                                        <td><?= e($collection['date']) ?><small>by <?= e($collection['recordedBy']) ?></small></td>
-                                        <td><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
+                                        <td data-label="Recorded"><?= e($collection['date']) ?><small>by <?= e($collection['recordedBy']) ?></small></td>
+                                        <td data-label="Remarks"><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -126,5 +151,6 @@
             </main>
         </div>
     </div>
+    <script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

@@ -14,16 +14,22 @@
     $closedCount = count($collections) - $openCount;
     ?>
     <div class="dashboard">
+        <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
         <!-- Sidebar -->
-        <aside class="sidebar">
-            <a class="brand" href="/cashierdashboard" aria-label="ALTSCOLLECT cashier home">
-                <span class="brand-mark" aria-hidden="true">A</span>
-                <span class="brand-text">
-                    ALTSCOLLECT
-                    <small>Collections desk</small>
-                </span>
-            </a>
+        <aside class="sidebar" id="cashier-sidebar" aria-label="Cashier navigation" data-nav-drawer>
+            <div class="sidebar-top">
+                <a class="brand" href="/cashierdashboard" aria-label="ALTSCOLLECT cashier home">
+                    <span class="brand-mark" aria-hidden="true">A</span>
+                    <span class="brand-text">
+                        ALTSCOLLECT
+                        <small>Collections desk</small>
+                    </span>
+                </a>
+                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
+                    <?= icon('close') ?>
+                </button>
+            </div>
 
             <nav class="nav" aria-label="Cashier modules">
                 <a class="nav-link is-active" href="/cashierdashboard" aria-current="page">
@@ -55,9 +61,21 @@
   
         <div class="workspace">
             <header class="topbar">
-                <div class="topbar-title">
-                    <h1>Cashier desk</h1>
-                    <p><?= e($todayLabel) ?></p>
+                <div class="topbar-leading">
+                    <button
+                        class="icon-btn mobile-menu-btn"
+                        type="button"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false"
+                        aria-controls="cashier-sidebar"
+                        data-nav-toggle
+                    >
+                        <?= icon('menu') ?>
+                    </button>
+                    <div class="topbar-title">
+                        <h1>Cashier desk</h1>
+                        <p><?= e($todayLabel) ?></p>
+                    </div>
                 </div>
                 <div class="topbar-actions">
                     <span class="period-label">Today</span>
@@ -67,6 +85,12 @@
                     </button>
                 </div>
             </header>
+
+            <nav class="mobile-quick-nav" aria-label="Quick cashier navigation">
+                <a class="quick-pill is-active" href="/cashierdashboard" aria-current="page">Overview</a>
+                <a class="quick-pill" href="/collections">Collections history</a>
+                <a class="quick-pill" href="#pending-payments">Receipts</a>
+            </nav>
 
             <main class="content" id="overview">
                 <section class="welcome" aria-labelledby="welcome-title">
@@ -141,17 +165,17 @@
                             <tbody id="payment-rows">
                                 <?php foreach ($collections as $collection): ?>
                                     <tr data-amount="<?= e((string) $collection['amount']) ?>" data-status="<?= e($collection['status']) ?>">
-                                        <td><strong><?= e($collection['driver']) ?></strong></td>
-                                        <td><span class="mono"><?= e($collection['unit']) ?></span></td>
-                                        <td><?= e($collection['owner']) ?></td>
-                                        <td class="td-num"><?= e(money($collection['amount'])) ?></td>
-                                        <td>
+                                        <td data-label="Driver"><strong><?= e($collection['driver']) ?></strong></td>
+                                        <td data-label="Taxi unit"><span class="mono"><?= e($collection['unit']) ?></span></td>
+                                        <td data-label="Owner"><?= e($collection['owner']) ?></td>
+                                        <td class="td-num" data-label="Amount"><?= e(money($collection['amount'])) ?></td>
+                                        <td data-label="Status">
                                             <span class="<?= $collection['status'] === 'Closed' ? 'payment-status-paid' : 'payment-status-pending' ?>">
                                                 <?= e($collection['status']) ?>
                                             </span>
                                         </td>
-                                        <td><?= e($collection['date']) ?></td>
-                                        <td><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
+                                        <td data-label="Date"><?= e($collection['date']) ?></td>
+                                        <td data-label="Remarks"><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -176,6 +200,9 @@
                     <p class="eyebrow">Driver payments</p>
                     <h2 id="payment-dialog-title">Add payment</h2>
                 </div>
+                <button class="icon-btn" type="button" id="close-payment-button" aria-label="Close dialog">
+                    <?= icon('close') ?>
+                </button>
             </div>
             <label>
                 Driver
@@ -276,6 +303,10 @@
             paymentDialog.close();
         });
 
+        document.getElementById('close-payment-button').addEventListener('click', () => {
+            paymentDialog.close();
+        });
+
         paymentDialog.addEventListener('click', (event) => {
             if (event.target === paymentDialog) {
                 paymentDialog.close();
@@ -301,21 +332,32 @@
                 remarks === '' ? '—' : remarks,
             ];
 
+            const labels = ['Driver', 'Taxi unit', 'Owner', 'Amount', 'Status', 'Date', 'Remarks'];
+
             row.dataset.amount = amount;
             row.dataset.status = status;
 
             values.forEach((value, index) => {
                 const cell = document.createElement('td');
+                cell.dataset.label = labels[index];
 
-                if (index === 3) {
+                if (index === 1) {
+                    const mono = document.createElement('span');
+                    mono.className = 'mono';
+                    mono.textContent = value;
+                    cell.append(mono);
+                } else if (index === 3) {
                     cell.className = 'td-num';
-                }
-
-                if (index === 4) {
+                    cell.textContent = value;
+                } else if (index === 4) {
                     const badge = document.createElement('span');
                     badge.className = value === 'Closed' ? 'payment-status-paid' : 'payment-status-pending';
                     badge.textContent = value;
                     cell.append(badge);
+                } else if (index === 0) {
+                    const strong = document.createElement('strong');
+                    strong.textContent = value;
+                    cell.append(strong);
                 } else {
                     cell.textContent = value;
                 }
@@ -330,5 +372,6 @@
             paymentDialog.close();
         });
     </script>
+    <script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>
