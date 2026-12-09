@@ -504,12 +504,12 @@
                     <div class="module-head">
                         <div>
                             <h2 id="settings-title">Settings</h2>
-                            <p class="module-sub">Profile, workspace preferences, and account security.</p>
+                            <p class="module-sub">Profile and account security.</p>
                         </div>
                     </div>
 
                     <div class="settings-grid">
-                        <form class="settings-card" method="post" action="/dashboard/action">
+                        <form class="settings-card settings-card--wide" method="post" action="/dashboard/action">
                             <input type="hidden" name="action" value="save_profile">
                             <fieldset>
                                 <legend>Profile</legend>
@@ -538,55 +538,6 @@
                                 </div>
                                 <div class="settings-actions">
                                     <button class="btn btn--primary" type="submit">Save changes</button>
-                                </div>
-                            </fieldset>
-                        </form>
-
-                        <form class="settings-card" method="post" action="/dashboard/action">
-                            <input type="hidden" name="action" value="save_preferences">
-                            <fieldset>
-                                <legend>Preferences &amp; alerts</legend>
-                                <p class="settings-sub">Applied to new receipts, records, and notifications.</p>
-                                <div class="form-grid">
-                                    <div class="field">
-                                        <label for="currency">Currency</label>
-                                        <select id="currency" name="currency">
-                                            <?php foreach ($currencyOptions as $currencyOption): ?>
-                                                <option value="<?= e($currencyOption) ?>"<?= $currencyOption === $preferences['currency'] ? ' selected' : '' ?>><?= e($currencyOption) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                    <div class="field">
-                                        <label for="week-start">Week starts on</label>
-                                        <select id="week-start" name="week_start">
-                                            <?php foreach ($weekStartOptions as $weekStartOption): ?>
-                                                <option value="<?= e($weekStartOption) ?>"<?= $weekStartOption === $preferences['week_start'] ? ' selected' : '' ?>><?= e($weekStartOption) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                    <div class="field">
-                                        <label for="receipt-prefix">Receipt number prefix</label>
-                                        <input id="receipt-prefix" name="receipt_prefix" type="text" value="<?= e($preferences['receipt_prefix']) ?>">
-                                    </div>
-                                    <div class="field">
-                                        <label for="day-close">Automatic day close</label>
-                                        <input id="day-close" name="day_close" type="text" value="<?= e($preferences['day_close']) ?>">
-                                    </div>
-                                </div>
-                                <div class="settings-toggles">
-                                    <label class="switch">
-                                        <input type="checkbox" name="email_summary" value="1"<?= $preferences['email_summary'] ? ' checked' : '' ?>>
-                                        <span class="track" aria-hidden="true"></span>
-                                        <span class="switch-text">Email me the daily collection summary<small>Sent every morning at 6:00 AM</small></span>
-                                    </label>
-                                    <label class="switch">
-                                        <input type="checkbox" name="sms_alerts" value="1"<?= $preferences['sms_alerts'] ? ' checked' : '' ?>>
-                                        <span class="track" aria-hidden="true"></span>
-                                        <span class="switch-text">Send SMS alerts for overdue remittances<small>Uses the fleet admin contact number</small></span>
-                                    </label>
-                                </div>
-                                <div class="settings-actions">
-                                    <button class="btn btn--primary" type="submit">Save preferences</button>
                                 </div>
                             </fieldset>
                         </form>

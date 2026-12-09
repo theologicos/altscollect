@@ -215,6 +215,20 @@ body:has(#settings:target) .nav-link[href="#settings"] {
     font-weight: 600;
 }
 
+/* Sidebar tabs: show one section at a time. The sidebar links point at
+   #section ids, so the targeted section is the only one shown; with no
+   section targeted (plain /dashboard) only Overview is shown. */
+.content:has(> section:target) > section:not(:target),
+.content:not(:has(> section:target)) > section:not(#overview) {
+    display: none;
+}
+
+/* The shown section sits at the top of the page, so opening a tab lands at
+   the top instead of scrolling its heading under the sticky top bar. */
+.content > section:target {
+    scroll-margin-top: 100vh;
+}
+
 .nav-icon {
     width: 18px;
     height: 18px;
