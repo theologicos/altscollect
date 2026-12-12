@@ -19,6 +19,7 @@
 | `GET /`, `/team`, `/api/health`, `/api/auth/csrf` | Allow | Allow | Allow | Allow |
 | `GET /login`, `POST /login`, `POST /api/auth/login` | Allow | Redirect / `409` | Redirect / `409` | Redirect / `409` |
 | `POST /logout`, `POST /api/auth/logout`, `GET /api/auth/me` | Redirect / `401` | Allow | Allow | Allow |
+| `GET /profile`, `POST /profile`, `POST /profile/password` | Redirect | Allow | Allow | Allow |
 | `PUT /api/profile`, `PUT /api/profile/password` | `401` | Allow | Allow | Allow |
 | `GET /dashboard`, `POST /dashboard/action` | Redirect / `401` | `403` | Allow | Allow |
 | `GET /cashierdashboard` | Redirect / `401` | Allow | `403` | Allow |

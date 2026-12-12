@@ -15,26 +15,13 @@ use App\Models\Taxi;
 use App\Models\User;
 
 /**
- * DashboardController — the fleet dashboard and all six modules.
+ * DashboardController — live fleet dashboard and all six modules.
  *
- * Ported from frontend/Dashboard/dashboard.php. The old file was one big
- * script; it is now split the MVC way:
- *
- *   index()  — builds EVERY piece of data the page shows (the big sample
- *              arrays below) and hands it to resources/views/dashboard/
- *              index.php, which only loops + escapes it.
- *   handle() — single POST endpoint for every dashboard button/form
- *              (POST /dashboard/action). The forms each carry a hidden
- *              "action" field; the switch below dispatches on it.
- *
- * Data flow, GET /dashboard:
- *   sample arrays (here) → view extracts them → HTML.
- * Data flow, POST /dashboard/action:
- *   hidden action field → handle() → placeholder flash → redirect back to
- *   /dashboard#section (POST → GET, so refresh never re-submits).
- *
- * Every array below is marked TODO(backend) at the spot where a real query
- * replaces the sample data — the markup keeps working unchanged.
+ *   index()  — queries live MySQL data via the fleet, collection, split,
+ *              and financial models and passes structured view arrays to
+ *              resources/views/dashboard/index.php.
+ *   handle() — single POST endpoint dispatching validated, CSRF-protected
+ *              actions and redirecting back (POST -> GET) to the source section.
  */
 class DashboardController extends Controller
 {
@@ -276,24 +263,42 @@ class DashboardController extends Controller
             'role_label' => (string) ($authUser['role_label'] ?? Roles::label($role)),
         ];
 
+        $openCollectionsCount  = count(array_filter(
+            $todayCollections,
+            static fn (array $row): bool => ($row['status'] ?? '') === 'Open'
+        ));
+        $pendingFinancialCount = (int) ($finMonthSummary['pending_count'] ?? 0);
+
+        $alerts = [];
+        if ($openCollectionsCount > 0) {
+            $alerts[] = [
+                'tone'        => 'amber',
+                'title'       => $openCollectionsCount . ' open collection' . ($openCollectionsCount === 1 ? '' : 's') . ' today',
+                'detail'      => 'Unclosed driver remittances awaiting day close.',
+                'href'        => '#daily-collections',
+                'actionLabel' => 'View collections',
+            ];
+        }
+        if ($pendingFinancialCount > 0) {
+            $alerts[] = [
+                'tone'        => 'amber',
+                'title'       => $pendingFinancialCount . ' pending financial ' . ($pendingFinancialCount === 1 ? 'entry' : 'entries'),
+                'detail'      => $isAdmin
+                    ? 'Submitted ledger items awaiting your approval.'
+                    : 'Awaiting Fleet Administrator approval.',
+                'href'        => '#financial-records',
+                'actionLabel' => 'Review ledger',
+            ];
+        }
+        $alertCount = $openCollectionsCount + $pendingFinancialCount;
+
         $userCount   = $isAdmin ? count($users->findAllWithCreator()) : 0;
         $roleOptions = array_values(Roles::labels());
 
         $preferences = [
-            'currency'       => 'US Dollar (USD)',
-            'week_start'     => 'Monday',
-            'receipt_prefix' => 'RC-',
-            'day_close'      => '12:00 AM',
-            'email_summary'  => true,
-            'sms_alerts'     => false,
+            'day_close' => '12:00 AM',
         ];
 
-        $currencyOptions  = ['US Dollar (USD)', 'Euro (EUR)', 'British Pound (GBP)', 'Japanese Yen (JPY)'];
-        $weekStartOptions = ['Monday', 'Sunday'];
-
-        // Core Controller::view() does extract($data), so every key above
-        // becomes a normal variable inside the view file — same names the old
-        // single-file dashboard used.
         $this->view('dashboard/index', [
             'todayLabel'         => $todayLabel,
             'flash'              => $flash,
@@ -311,6 +316,8 @@ class DashboardController extends Controller
             'financeSummary'     => $financeSummary,
             'ledgerEntries'      => $ledgerEntries,
             'reports'            => $reports,
+            'alerts'             => $alerts,
+            'alertCount'         => $alertCount,
             'profile'            => $profile,
             'isAdmin'            => $isAdmin,
             'userCount'          => $userCount,
@@ -318,21 +325,12 @@ class DashboardController extends Controller
             'splitHistory'       => $splitHistory,
             'roleOptions'        => $roleOptions,
             'preferences'        => $preferences,
-            'currencyOptions'    => $currencyOptions,
-            'weekStartOptions'   => $weekStartOptions,
         ]);
     }
 
     /**
-     * POST /dashboard/action — the ONE endpoint every dashboard form posts
-     * to. Instead of eight separate routes, each form carries a hidden
-     * "action" field and this switch dispatches on it (the old page did the
-     * same switch inline; it just lived in the same file as the markup).
-     *
-     * Every case is a placeholder: queue a one-shot flash message, then
-     * redirect back to the section the button came from. TODO(backend):
-     * implement each case — validate the input, persist it, then redirect
-     * (POST → GET) with a real success/error flash.
+     * POST /dashboard/action — dispatches validated dashboard form actions
+     * and redirects back (POST -> GET) to the corresponding dashboard section.
      */
     public function handle(Request $request): void
     {
@@ -342,33 +340,27 @@ class DashboardController extends Controller
 
         $action = (string) $request->input('action', '');
 
-        // action → the dashboard section the submitting button lives in, so
-        // the redirect lands the user back where they started. The fragment
-        // (#section) never reaches PHP — it is put back on the Location here.
         $sectionByAction = [
-            'record_payment'   => 'overview',
-            'post_day_close'   => 'daily-collections',
-            'add_taxi'         => 'taxi-management',
-            'update_taxi'      => 'taxi-management',
-            'delete_taxi'      => 'taxi-management',
-            'add_driver'       => 'driver-management',
-            'update_driver'    => 'driver-management',
-            'delete_driver'    => 'driver-management',
-            'add_owner'        => 'owners',
-            'update_owner'     => 'owners',
-            'delete_owner'     => 'owners',
+            'post_day_close'          => 'daily-collections',
+            'add_taxi'                => 'taxi-management',
+            'update_taxi'             => 'taxi-management',
+            'delete_taxi'             => 'taxi-management',
+            'add_driver'              => 'driver-management',
+            'update_driver'           => 'driver-management',
+            'delete_driver'           => 'driver-management',
+            'add_owner'               => 'owners',
+            'update_owner'            => 'owners',
+            'delete_owner'            => 'owners',
             'new_entry'               => 'financial-records',
             'update_financial_record' => 'financial-records',
             'post_financial_record'   => 'financial-records',
             'delete_financial_record' => 'financial-records',
             'save_profile'            => 'settings',
-            'save_preferences'        => 'settings',
             'update_password'         => 'settings',
             'update_split_settings'   => 'settings',
         ];
 
         if (!isset($sectionByAction[$action])) {
-            // Unknown/tampered action: silently bounce back, nothing stored.
             $this->redirect('/dashboard');
             return;
         }
@@ -391,14 +383,7 @@ class DashboardController extends Controller
             'update_split_settings'   => $this->handleUpdateSplitSettings($request),
             'save_profile'            => $this->handleSaveProfile($request),
             'update_password'         => $this->handleUpdatePassword($request),
-            default                   => $this->handlePlaceholder($action, $sectionByAction[$action]),
         };
-    }
-
-    private function handlePlaceholder(string $action, string $section): void
-    {
-        flash('info', 'Placeholder: "' . $action . '" was received. Persisted data will show here once the next phase is integrated.');
-        $this->redirect('/dashboard#' . $section);
     }
 
     private function isCurrentUserAdmin(Request $request): bool

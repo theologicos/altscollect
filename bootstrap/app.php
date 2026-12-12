@@ -19,6 +19,7 @@ use App\Controllers\AuthController;
 use App\Controllers\CashierController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
+use App\Controllers\ProfileController;
 use App\Controllers\ReportController;
 use App\Controllers\TeamController;
 use App\Controllers\UserController;
@@ -44,6 +45,7 @@ $splitFactory      = static fn (): SplitSetting => new SplitSetting(Database::ge
 $financialFactory  = static fn (): FinancialRecord => new FinancialRecord(Database::get());
 
 $router->setController(AuthController::class, new AuthController($userFactory));
+$router->setController(ProfileController::class, new ProfileController($userFactory));
 $router->setController(UserController::class, new UserController($userFactory));
 $router->setController(
     DashboardController::class,

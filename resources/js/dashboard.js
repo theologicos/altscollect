@@ -163,4 +163,40 @@
             }
         });
     }
+
+    // Operational alerts popover: close when navigating to a section + fallback for older browsers
+    var alertsPopover = document.getElementById('alerts-popover');
+    var alertsTrigger = document.querySelector('[popovertarget="alerts-popover"]');
+    if (alertsPopover) {
+        function hideAlertsPopover() {
+            if (typeof alertsPopover.hidePopover === 'function') {
+                alertsPopover.hidePopover();
+            } else {
+                alertsPopover.classList.remove(':popover-open');
+            }
+        }
+
+        alertsPopover.querySelectorAll('[data-alert-link]').forEach(function (link) {
+            link.addEventListener('click', hideAlertsPopover);
+        });
+
+        if (!Object.hasOwn(HTMLElement.prototype, 'popover') && alertsTrigger) {
+            alertsTrigger.addEventListener('click', function (event) {
+                event.stopPropagation();
+                alertsPopover.classList.toggle(':popover-open');
+            });
+
+            document.addEventListener('click', function (event) {
+                if (!alertsPopover.contains(event.target) && !alertsTrigger.contains(event.target)) {
+                    alertsPopover.classList.remove(':popover-open');
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    alertsPopover.classList.remove(':popover-open');
+                }
+            });
+        }
+    }
 })();

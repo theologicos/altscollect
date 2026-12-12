@@ -82,10 +82,56 @@ use App\Core\Vite;
                         <input type="search" name="q" placeholder="Search units, drivers, receipts…" aria-label="Search">
                     </label>
 
-                    <button class="icon-btn" type="button" aria-label="Notifications">
+                    <?php
+                    $alerts     = $alerts ?? [];
+                    $alertCount = (int) ($alertCount ?? 0);
+                    $bellLabel  = $alertCount > 0
+                        ? "Operational alerts ({$alertCount} pending)"
+                        : 'Operational alerts (all caught up)';
+                    ?>
+                    <button
+                        class="icon-btn alerts-trigger"
+                        type="button"
+                        popovertarget="alerts-popover"
+                        aria-label="<?= e($bellLabel) ?>"
+                        aria-controls="alerts-popover"
+                    >
                         <?= icon('bell') ?>
-                        <span class="ping" aria-hidden="true"></span>
+                        <?php if ($alertCount > 0): ?>
+                            <span class="ping" aria-hidden="true"></span>
+                        <?php endif; ?>
                     </button>
+
+                    <div id="alerts-popover" class="alerts-popover" popover="auto" aria-label="Operational alerts">
+                        <div class="alerts-popover__head">
+                            <strong>Operational alerts</strong>
+                            <span class="badge <?= $alertCount > 0 ? 'badge--amber' : 'badge--green' ?>">
+                                <?= $alertCount > 0 ? e($alertCount . ' pending') : 'All caught up' ?>
+                            </span>
+                        </div>
+
+                        <?php if ($alerts === []): ?>
+                            <p class="alerts-popover__empty">
+                                No open collections or pending financial approvals right now.
+                            </p>
+                        <?php else: ?>
+                            <div class="alerts-popover__list">
+                                <?php foreach ($alerts as $alert): ?>
+                                    <a class="alert-item" href="<?= e((string) $alert['href']) ?>" data-alert-link>
+                                        <div class="alert-item__copy">
+                                            <strong><?= e((string) $alert['title']) ?></strong>
+                                            <small><?= e((string) $alert['detail']) ?></small>
+                                        </div>
+                                        <span class="alert-item__cta"><?= e((string) $alert['actionLabel']) ?></span>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="alerts-popover__foot">
+                            <a href="/collections">View full collections history</a>
+                        </div>
+                    </div>
 
                     <a class="btn btn--ghost" href="/reports/export?type=collections">Export</a>
 

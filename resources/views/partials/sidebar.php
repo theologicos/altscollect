@@ -6,7 +6,7 @@ use App\Core\Roles;
  * Shared role-aware sidebar partial across all authenticated workspaces.
  *
  * Expected variables:
- *   $activePage     — 'dashboard' | 'users' | 'cashierdashboard' | 'collections'
+ *   $activePage     — 'dashboard' | 'users' | 'cashierdashboard' | 'collections' | 'profile'
  *   $sidebarProfile — ['name' => string, 'role' => string, 'role_label' => string, 'initials' => string]
  *   $sidebarCounts  — optional badge counts ['taxis' => ..., 'drivers' => ..., 'owners' => ..., 'collections' => ..., 'users' => ...]
  *   $sidebarId      — optional DOM id (default 'app-sidebar')
@@ -92,6 +92,11 @@ $menuItems = [
             <a class="nav-link" href="<?= e($dashBase) ?>#settings">
                 <?= icon('gear', 'nav-icon') ?>
                 Settings
+            </a>
+        <?php else: ?>
+            <a class="nav-link<?= $activePage === 'profile' ? ' is-active' : '' ?>" href="/profile"<?= $activePage === 'profile' ? ' aria-current="page"' : '' ?>>
+                <?= icon('gear', 'nav-icon') ?>
+                Account Settings
             </a>
         <?php endif; ?>
         <?php if ($isAdmin): ?>

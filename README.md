@@ -66,6 +66,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
   - `GET /reports/export?type={collections|drivers|financial|fleet}` — Authenticated CSV export (`fleet_administrator`, `operations_manager`).
   - `GET /cashierdashboard`, `POST /cashier/collections` — Cashier Desk (`fleet_administrator`, `cashier`).
   - `GET /collections`, `POST /cashier/collections/{id}/close` — Collections History & Printable Official Receipt modal (all 3 staff roles).
+  - `GET /profile`, `POST /profile`, `POST /profile/password` — Authenticated Staff Self-Profile & Password Settings UI (all 3 staff roles; role stays read-only).
   - `GET /users`, `POST /users`, `POST /users/{id}/update`, `POST /users/{id}/status` — Admin Staff User Management UI (`fleet_administrator` only).
 - **Authenticated JSON REST APIs:**
   - `PUT /api/profile`, `PUT /api/profile/password` — Self profile & password APIs (any authenticated user; cannot self-edit role).

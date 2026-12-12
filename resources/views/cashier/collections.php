@@ -73,6 +73,9 @@ $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
                 <?php if (!empty($navFlags['isAdmin'])): ?>
                     <a class="quick-pill" href="/users">Staff Users</a>
                 <?php endif; ?>
+                <?php if (empty($navFlags['canAccessDashboard'])): ?>
+                    <a class="quick-pill" href="/profile">Account Settings</a>
+                <?php endif; ?>
             </nav>
 
             <main class="content" id="overview">

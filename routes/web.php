@@ -14,6 +14,7 @@ use App\Controllers\AuthController;
 use App\Controllers\CashierController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
+use App\Controllers\ProfileController;
 use App\Controllers\ReportController;
 use App\Controllers\TeamController;
 use App\Controllers\UserController;
@@ -33,6 +34,22 @@ $router->post('/login', [AuthController::class, 'login'], [GuestMiddleware::clas
 
 // Authenticated session routes
 $router->post('/logout', [AuthController::class, 'logout'], [AuthMiddleware::class, CsrfMiddleware::class]);
+
+// Authenticated staff self-profile settings (Web UI, all staff roles)
+$router->get('/profile', [ProfileController::class, 'index'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->post('/profile', [ProfileController::class, 'updateProfile'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+    CsrfMiddleware::class,
+]);
+$router->post('/profile/password', [ProfileController::class, 'updatePassword'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+    CsrfMiddleware::class,
+]);
 
 // Operations & Fleet Administrator workspace
 $router->get('/dashboard', [DashboardController::class, 'index'], [

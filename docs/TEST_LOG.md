@@ -186,3 +186,15 @@ Executed via `php -S 127.0.0.1:8090 -t public` backed by live MySQL (`altscollec
   - Dropped temporary DB (`TEMP_DB_CLEANUP=CLEAN`).
 - **Live HTTP Auth Regression (`php -S 127.0.0.1:8091 -t public`):** Verified for all 3 seeded accounts that legacy passwords return `401 Unauthorized`, `pass1234` returns `200 OK` with the expected `role` and no `password` key, and `POST /api/auth/logout` returns `200 OK` (`HTTP_VERIFICATION_FAILURES=0`).
 - **Documentation & Postman Integrity:** Verified `0` broken local markdown links across all 8 files (`README.md` + `docs/**/*.md`), `0` stale `OpsPass123`/`CashierPass123`/`001-008` matches in active docs/SQL/Postman files, and valid JSON parsing for both Postman collection and environment files.
+
+---
+
+## Phase 8 Verification — Live Operational Alerts, Cashier `/profile` Web UI & Cleanup (Executed Against XAMPP MySQL `127.0.0.1:3306`, `altscollect`)
+
+- **Vite Production Build (`npm.cmd run build`):** Passed in `161 ms`, `0` warnings, `10` modules / `9` entries built into `public/build/.vite/manifest.json` (`dashboard-DIQtfb65.css` 24.24 kB, `dashboard-mkB0ZQiM.js` 5.19 kB; removed `register.css` cleanly).
+- **PHP Syntax Lint (`php -l`):** Passed across all **69 / 69 `.php` files** (`FAILED=0`).
+- **Markdown Link Integrity:** Verified `0` broken local links across all **8 markdown files** (`README.md` + `docs/**/*.md`).
+- **Live HTTP & MySQL Verification (`php -S 127.0.0.1:8092 -t public`, `PHASE8_VERIFICATION_FAILURES=0`):**
+  - Guest `GET /profile` → `302 /login`; Guest `GET /register` → `404`.
+  - Cashier (`cashier@altscollect.local` / `pass1234`): `GET /cashierdashboard` → `200` with `/profile` sidebar + mobile quick-nav links; `GET /profile` → `200` rendering `body.profile-page`, `#app-sidebar`, read-only Role, built `dashboard-*.css` (`200`), and `POST /profile` / `POST /profile/password` forms; `POST /profile` updated name while ignoring tampered `role=fleet_administrator`; `POST /profile/password` rejected wrong current password and rotated CSRF on valid update (original name + `pass1234` restored cleanly).
+  - Fleet Administrator (`admin@example.com` / `pass1234`): `GET /dashboard` → `200` rendering live `popovertarget="alerts-popover"`, `#alerts-popover`, ping badge matching live DB state (`openToday=0`, `pendingFinMonth=1` → `1 pending`), and built `dashboard-*.js` (`200`); `GET /profile` → `200`; `POST /dashboard/action` with removed `action=record_payment` → `302 /dashboard` with zero placeholder flash.

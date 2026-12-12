@@ -8,7 +8,7 @@
   - `origin/Features/Frontend` (`460353e`) — Latest frontend source (`7fe2d07` + `82ae61d` `/team` + `9760e15` `mobile-nav.js` + `3c0fe97` tabbed Dashboard + `460353e` Cashier Print Receipts)
   - Local `Features/Frontend` (`82ae61d`) and `stash@{0}` (`5d8c79d`) preserved untouched
 - **Vite & XAMPP Setup Status:**
-  - `npm install` + `npm run build` verified (`vite v8.3.8`, 0 warnings, `public/build/.vite/manifest.json` generated for all 10 entries: 7 CSS + 3 JS; `public/hot` HMR verified on `127.0.0.1:5173`).
+  - `npm install` + `npm run build` verified (`vite v8.3.8`, 0 warnings, `public/build/.vite/manifest.json` generated for all 9 entries: 6 CSS + 3 JS; `public/hot` HMR verified on `127.0.0.1:5173`).
   - `public/.htaccess` present for Apache `mod_rewrite` (`DocumentRoot` → `public/` or `php -S localhost:8000 -t public`).
 - **Database & Migration Status:**
   - Local gitignored `.env` configured for `127.0.0.1:3306` (`DB_NAME=altscollect`).
@@ -103,7 +103,13 @@
 - **Phase 6 — Development Team (`/team`):** Updated `TeamController` and `team/index.php` so authenticated Cashiers see `Cashier Desk` (`/cashierdashboard`) instead of `/dashboard`; preserved all 6 team entries and Johan's live `https://johan-resume.page.gd` portfolio link while remaining teammates' URLs stay safely in placeholder state.
 - **Phase 7 — Final QA Pass:** Re-verified `npm run build` (`176 ms`, 0 warnings), `68/68` `php -l`, temporary SQL import check (`9,3,5,6,6,1,5,6`), and `24/24` live cross-role UI, CSS bundle, and API regression assertions.
 
-## 9. Remaining Follow-Up Items (Content / Deployment Only)
+## 9. Phase 8 — Final Polish & Cleanup (Completed)
+
+- **Live Operational Alerts Popover (`DashboardController`, `dashboard/index.php`, `dashboard.css`, `dashboard.js`):** Replaced the decorative topbar bell icon with a native Popover API + `@supports (position-area)` panel driven by live `Open` daily collections and `Pending` financial entries, including a progressive-enhancement JS fallback and automatic ping-badge hiding when zero alerts remain.
+- **Cashier & Staff Self-Profile Web UI (`ProfileController`, `profile/index.php`, `partials/sidebar.php`):** Added `GET /profile`, `POST /profile`, and `POST /profile/password` across all 3 staff roles (with Cashier sidebar link + mobile quick-nav pills) enforcing unique email/username checks, read-only `Role`, CSRF protection, and session/CSRF regeneration on password updates.
+- **Dead Code & Unused Registration Cleanup:** Removed unreachable `handlePlaceholder()` / `record_payment` / `save_preferences` branches and stale `TODO(backend)` comments from `DashboardController.php`, and removed the unrouted `resources/views/auth/register.php`, `resources/css/register.css`, and Vite entry from `vite.config.js`.
+
+## 10. Remaining Follow-Up Items (Content Only)
 
 - Populate teammates' live Netlify/InfinityFree portfolio URLs, roles, and short bios in `config/team.php` as soon as each teammate publishes theirs.
 - When ready to share upstream, review commits on `feature/fullstack-integration` and push / open a PR per team workflow.
