@@ -3,6 +3,8 @@
 
 ##### Node
 node_modules/
+public/build/
+public/hot
 
 ##### Windows
 # Windows thumbnail cache files

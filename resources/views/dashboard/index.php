@@ -1,0 +1,592 @@
+<?php
+
+use App\Core\Vite;
+
+/**
+ * dashboard/index.php — the fleet dashboard (the V for DashboardController::index()).
+ *
+ * Receives (extracted by Controller::view() — the keys are variables here):
+ *   $todayLabel, $flash, $taxiUnits, $unitInFocus, $stats, $modules,
+ *   $drivers, $receipts, $receiptCount, $totalCollected, $collectionsSummary,
+ *   $weeklyTrend, $financeSummary, $ledgerEntries, $reports, $profile,
+ *   $roleOptions, $preferences, $currencyOptions, $weekStartOptions
+ *
+ * This file contains ZERO data definitions and ZERO business logic — all of
+ * that moved to DashboardController. It only loops the given arrays and
+ * escapes every dynamic value with e() (app/helpers.php) before printing.
+ *
+ * Moved from frontend/Dashboard/dashboard.php — changes are: asset paths
+ * (/assets/css/dashboard.css, /favicon.svg), the sign-out link (/logout),
+ * form actions (/dashboard/action) and row links (/dashboard?...).
+ */
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f3f5fb">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>Dashboard · ALTSCOLLECT</title>
+    <?= Vite::devClient() ?>
+    <link rel="stylesheet" href="<?= e(Vite::asset('resources/css/dashboard.css')) ?>">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="nav-backdrop" data-nav-backdrop hidden></div>
+
+        <!-- ============ Sidebar ============ -->
+        <aside class="sidebar" id="dashboard-sidebar" aria-label="Dashboard navigation" data-nav-drawer>
+            <div class="sidebar-top">
+                <a class="brand" href="#overview" aria-label="ALTSCOLLECT dashboard home">
+                    <span class="brand-mark" aria-hidden="true">A</span>
+                    ALTSCOLLECT
+                </a>
+                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
+                    <?= icon('close') ?>
+                </button>
+            </div>
+
+            <nav class="nav" aria-label="Dashboard modules">
+                <a class="nav-link is-active" href="#overview">
+                    <?= icon('grid', 'nav-icon') ?>
+                    Overview
+                </a>
+
+                <?php foreach (['menu' => 'Menu', 'system' => 'System'] as $navGroup => $navLabel): ?>
+                    <p class="nav-label"><?= e($navLabel) ?></p>
+                    <?php foreach ($modules as $module): ?>
+                        <?php if ($module['group'] !== $navGroup) continue; ?>
+                        <a class="nav-link" href="#<?= e($module['id']) ?>">
+                            <?= icon($module['icon'], 'nav-icon') ?>
+                            <?= e($module['label']) ?>
+                            <?php if ($module['count'] !== ''): ?>
+                                <span class="nav-count"><?= e($module['count']) ?></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+            </nav>
+
+            <div class="sidebar-user">
+                <span class="avatar" aria-hidden="true"><?= e(mb_strimwidth(str_replace(' ', '', $profile['name']), 0, 2)) ?></span>
+                <span class="user-meta">
+                    <strong><?= e($profile['name']) ?></strong>
+                    <small><?= e(ucwords($profile['role'])) ?></small>
+                </span>
+                <form class="logout-form" method="post" action="/logout">
+                    <?= csrf_field() ?>
+                    <button class="icon-btn icon-btn--light" type="submit" aria-label="Sign out">
+                        <?= icon('logout') ?>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- ============ Workspace ============ -->
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-leading">
+                    <button
+                        class="icon-btn mobile-menu-btn"
+                        type="button"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false"
+                        aria-controls="dashboard-sidebar"
+                        data-nav-toggle
+                    >
+                        <?= icon('menu') ?>
+                    </button>
+                    <div class="topbar-title">
+                        <h1>Dashboard</h1>
+                        <p class="topbar-date"><?= e($todayLabel) ?></p>
+                    </div>
+                </div>
+
+                <div class="topbar-actions">
+                    <label class="search">
+                        <?= icon('search') ?>
+                        <input type="search" name="q" placeholder="Search units, drivers, receipts…" aria-label="Search">
+                    </label>
+
+                    <button class="icon-btn" type="button" aria-label="Notifications">
+                        <?= icon('bell') ?>
+                        <span class="ping" aria-hidden="true"></span>
+                    </button>
+
+                    <button class="btn btn--ghost" type="button">Export</button>
+
+                    <!-- Every dashboard form posts to the single endpoint
+                         /dashboard/action with a hidden "action" field;
+                         DashboardController::handle() dispatches on it and
+                         redirects back to the right section. -->
+                    <form class="inline-form" method="post" action="/dashboard/action">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="record_payment">
+                        <button class="btn btn--primary" type="submit">
+                            <?= icon('plus') ?>
+                            Record payment
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <nav class="mobile-quick-nav" aria-label="Quick section navigation">
+                <a class="quick-pill" href="#overview">Overview</a>
+                <?php foreach ($modules as $module): ?>
+                    <a class="quick-pill" href="#<?= e($module['id']) ?>"><?= e($module['label']) ?></a>
+                <?php endforeach; ?>
+            </nav>
+
+            <main class="content">
+
+                <?php if ($flash !== null): ?>
+                    <div class="flash <?= e($flash['tone']) ?>" role="status"><?= e($flash['text']) ?></div>
+                <?php endif; ?>
+
+                <!-- ============ Overview ============ -->
+                <section class="stat-grid" id="overview" aria-label="Overview highlights">
+                    <?php foreach ($stats as $stat): ?>
+                        <article class="stat <?= e($stat['tone']) ?>">
+                            <span class="stat-icon" aria-hidden="true"><?= icon($stat['icon']) ?></span>
+                            <p class="stat-label"><?= e($stat['label']) ?></p>
+                            <p class="stat-value">
+                                <?= e($stat['value']) ?>
+                                <?php if ($stat['of'] !== ''): ?>
+                                    <span class="stat-of"><?= e($stat['of']) ?></span>
+                                <?php endif; ?>
+                            </p>
+                            <p class="stat-meta">
+                                <?php if ($stat['trend'] !== ''): ?>
+                                    <span class="trend trend--<?= $stat['trend'] === 'down' ? 'down' : 'up' ?>"><?= $stat['trend'] === 'down' ? '▼' : '▲' ?></span>
+                                <?php endif; ?>
+                                <?= e($stat['detail']) ?>
+                            </p>
+                        </article>
+                    <?php endforeach; ?>
+                </section>
+
+                <!-- ============ Taxi Management ============ -->
+                <section class="module" id="taxi-management" aria-labelledby="taxi-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="taxi-title">Taxi Management</h2>
+                            <p class="module-sub"><?= count($taxiUnits) ?> taxis · <?= count(array_unique(array_column($taxiUnits, 'owner'))) ?> owners</p>
+                        </div>
+                        <div class="module-actions">
+                            <button class="btn btn--ghost" type="button">Filter</button>
+                            <form class="inline-form" method="post" action="/dashboard/action">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="add_taxi">
+                                <button class="btn btn--primary" type="submit">
+                                    <?= icon('plus') ?>
+                                    Add taxi
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel panel--flush">
+                        <div class="table-wrap">
+                            <table class="table--wide">
+                                <thead>
+                                    <tr>
+                                        <th>Taxi no.</th>
+                                        <th>Plate no.</th>
+                                        <th>Owner</th>
+                                        <th class="th-actions"><span class="sr-only">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- TODO(backend): link each row to the unit detail route, e.g. /unit?id=... -->
+                                    <?php foreach ($taxiUnits as $unit): ?>
+                                        <tr>
+                                            <td data-label="Taxi no."><strong><?= e($unit['unit']) ?></strong></td>
+                                            <td data-label="Plate no."><?= e($unit['plate']) ?></td>
+                                            <td data-label="Owner"><?= e($unit['owner']) ?></td>
+                                            <td class="td-actions">
+                                                <a class="icon-btn" href="/dashboard?unit=<?= (int) $unit['id'] ?>#taxi-management" aria-label="View unit <?= e($unit['unit']) ?>">
+                                                    <?= icon('chevron') ?>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ Driver Management ============ -->
+                <section class="module" id="driver-management" aria-labelledby="driver-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="driver-title">Driver Management</h2>
+                            <p class="module-sub"><?= count($drivers) ?> drivers on file</p>
+                        </div>
+                        <div class="module-actions">
+                            <button class="btn btn--ghost" type="button">Filter</button>
+                            <form class="inline-form" method="post" action="/dashboard/action">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="add_driver">
+                                <button class="btn btn--primary" type="submit">
+                                    <?= icon('plus') ?>
+                                    Add driver
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel panel--flush">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Driver</th>
+                                        <th>Contact no.</th>
+                                        <th>Address</th>
+                                        <th>Application date</th>
+                                        <th class="th-actions"><span class="sr-only">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($drivers as $driver): ?>
+                                        <tr>
+                                            <td data-label="Driver">
+                                                <div class="driver">
+                                                    <span class="mini-avatar" aria-hidden="true"><?= e($driver['initials']) ?></span>
+                                                    <span class="driver-name">
+                                                        <strong><?= e($driver['name']) ?></strong>
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td data-label="Contact no."><?= e($driver['contact']) ?></td>
+                                            <td data-label="Address"><?= e($driver['address']) ?></td>
+                                            <td data-label="Applied"><?= e($driver['applied']) ?></td>
+                                            <td class="td-actions">
+                                                <a class="icon-btn" href="/dashboard?driver=<?= (int) $driver['id'] ?>#driver-management" aria-label="View driver <?= e($driver['name']) ?>">
+                                                    <?= icon('chevron') ?>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ Owners ============ -->
+                <?php
+                $ownerTaxis = array_sum(array_column($owners, 'taxis'));
+                $ownerOpen = array_sum(array_column($owners, 'open'));
+                $ownerCollected = array_sum(array_column($owners, 'collected'));
+                ?>
+                <section class="module" id="owners" aria-labelledby="owners-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="owners-title">Owners</h2>
+                            <p class="module-sub"><?= count($owners) ?> owners · <?= (int) $ownerTaxis ?> taxis · <?= (int) $ownerOpen ?> open collections · <?= e(money($ownerCollected)) ?> collected today</p>
+                        </div>
+                        <div class="module-actions">
+                            <button class="btn btn--ghost" type="button">Filter</button>
+                            <form class="inline-form" method="post" action="/dashboard/action">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="add_owner">
+                                <button class="btn btn--primary" type="submit">
+                                    <?= icon('plus') ?>
+                                    Add owner
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel panel--flush">
+                        <div class="table-wrap">
+                            <table class="table--wide">
+                                <thead>
+                                    <tr>
+                                        <th>Owner</th>
+                                        <th>Contact no.</th>
+                                        <th>Address</th>
+                                        <th class="td-num">Taxis</th>
+                                        <th class="td-num">Open</th>
+                                        <th class="td-num">Collected today</th>
+                                        <th class="th-actions"><span class="sr-only">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($owners as $owner): ?>
+                                        <tr>
+                                            <td data-label="Owner"><strong><?= e($owner['name']) ?></strong></td>
+                                            <td data-label="Contact no."><?= e($owner['contact']) ?></td>
+                                            <td data-label="Address"><?= e($owner['address']) ?></td>
+                                            <td class="td-num" data-label="Taxis"><?= (int) $owner['taxis'] ?></td>
+                                            <td class="td-num" data-label="Open"><?= (int) $owner['open'] ?></td>
+                                            <td class="td-num" data-label="Collected"><?= e(money($owner['collected'])) ?></td>
+                                            <td class="td-actions">
+                                                <a class="icon-btn" href="/dashboard?owner=<?= (int) $owner['id'] ?>#owners" aria-label="View owner <?= e($owner['name']) ?>">
+                                                    <?= icon('chevron') ?>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ Daily Collections ============ -->
+                <?php
+                $openReceipts = count(array_filter($receipts, fn (array $receipt) => $receipt['status'] === 'Open'));
+                $closedReceipts = count($receipts) - $openReceipts;
+                ?>
+                <section class="module" id="daily-collections" aria-labelledby="collections-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="collections-title">Daily Collections</h2>
+                            <p class="module-sub"><?= (int) $receiptCount ?> receipts issued today · <?= $openReceipts ?> open · <?= $closedReceipts ?> closed · day closes at <?= e($preferences['day_close']) ?></p>
+                        </div>
+                        <div class="module-actions">
+                            <button class="btn btn--ghost" type="button">Export CSV</button>
+                            <form class="inline-form" method="post" action="/dashboard/action">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="post_day_close">
+                                <button class="btn btn--primary" type="submit">Post day close</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="module-grid">
+                        <div class="panel panel--flush">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Receipt / status</th>
+                                            <th>Time / recorded by</th>
+                                            <th>Unit / owner</th>
+                                            <th>Driver</th>
+                                            <th>Remarks</th>
+                                            <th class="td-num">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($receipts as $receipt): ?>
+                                            <tr>
+                                                <td data-label="Receipt / status">
+                                                    <span class="cell-stack">
+                                                        <strong><?= e($receipt['id']) ?></strong>
+                                                        <span class="badge <?= e($receipt['statusTone']) ?>"><?= e($receipt['status']) ?></span>
+                                                    </span>
+                                                </td>
+                                                <td data-label="Recorded"><?= e($receipt['time']) ?><small>by <?= e($receipt['recordedBy']) ?></small></td>
+                                                <td data-label="Unit / owner"><strong><?= e($receipt['unit']) ?></strong><small><?= e($receipt['owner']) ?></small></td>
+                                                <td data-label="Driver"><?= e($receipt['driver']) ?></td>
+                                                <td data-label="Remarks"><?= $receipt['remarks'] !== '' ? e($receipt['remarks']) : '—' ?></td>
+                                                <td class="td-num" data-label="Amount"><?= e(money($receipt['amount'])) ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="5">Showing <?= count($receipts) ?> of <?= (int) $receiptCount ?> receipts · <?= $openReceipts ?> open · <?= $closedReceipts ?> closed · Total collected today</td>
+                                            <td class="td-num"><strong><?= e(money($totalCollected)) ?></strong></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="panel panel--aside">
+                            <h3 class="panel-title">Today at a glance</h3>
+                            <ul class="glance">
+                                <?php foreach ($collectionsSummary as $item): ?>
+                                    <li>
+                                        <span><?= e($item['label']) ?></span>
+                                        <strong><?= $item['type'] === 'count' ? (int) $item['value'] : e(money($item['value'])) ?></strong>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+
+                            <h3 class="panel-title">Last 7 days</h3>
+                            <div class="bars" role="img" aria-label="Bar chart of daily collections for the last 7 days; the latest day is the highest so far">
+                                <?php foreach ($weeklyTrend as $day): ?>
+                                    <span class="bar<?= $day['highlight'] ? ' bar--today' : '' ?>" style="--h: <?= (int) $day['height'] ?>%" title="<?= e($day['title']) ?>"></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="bars-labels" aria-hidden="true">
+                                <?php foreach ($weeklyTrend as $day): ?>
+                                    <span><?= e($day['day']) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ Financial Records ============ -->
+                <section class="module" id="financial-records" aria-labelledby="financial-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="financial-title">Financial Records</h2>
+                            <p class="module-sub">Posted entries for <?= date('F Y') ?> · ledger exports monthly</p>
+                        </div>
+                        <div class="module-actions">
+                            <button class="btn btn--ghost" type="button">Download ledger</button>
+                            <form class="inline-form" method="post" action="/dashboard/action">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="new_entry">
+                                <button class="btn btn--primary" type="submit">New entry</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="fin-grid">
+                        <?php foreach ($financeSummary as $card): ?>
+                            <article class="fin-card <?= e($card['tone']) ?>">
+                                <h3><?= e($card['label']) ?></h3>
+                                <p><?= e(money($card['amount'])) ?></p>
+                                <small><?= e($card['note']) ?></small>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="panel panel--flush">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Reference</th>
+                                        <th>Category</th>
+                                        <th>Type</th>
+                                        <th class="td-num">Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($ledgerEntries as $entry): ?>
+                                        <tr>
+                                            <td data-label="Date"><?= e($entry['date']) ?></td>
+                                            <td data-label="Reference"><strong><?= e($entry['reference']) ?></strong></td>
+                                            <td data-label="Category"><?= e($entry['category']) ?></td>
+                                            <td data-label="Type"><span class="type type--<?= $entry['type'] === 'expense' ? 'out' : 'in' ?>"><?= $entry['type'] === 'expense' ? 'Expense' : 'Income' ?></span></td>
+                                            <td class="td-num <?= $entry['amount'] >= 0 ? 'amount-in' : 'amount-out' ?>" data-label="Amount">
+                                                <?= $entry['amount'] >= 0 ? '+' : '−' ?> <?= e(money(abs($entry['amount']))) ?>
+                                            </td>
+                                            <td data-label="Status"><span class="badge badge--plain <?= e($entry['statusTone']) ?>"><?= e($entry['status']) ?></span></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ Reports ============ -->
+                <section class="module" id="reports" aria-labelledby="reports-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="reports-title">Reports</h2>
+                            <p class="module-sub">Ready-to-share summaries for operations and finance.</p>
+                        </div>
+                    </div>
+
+                    <div class="report-grid">
+                        <?php foreach ($reports as $report): ?>
+                            <article class="panel report-card">
+                                <span class="report-icon<?= $report['tone'] !== '' ? ' ' . e($report['tone']) : '' ?>" aria-hidden="true"><?= icon($report['icon']) ?></span>
+                                <h3><?= e($report['title']) ?></h3>
+                                <p><?= e($report['description']) ?></p>
+                                <small class="report-meta"><?= e($report['meta']) ?></small>
+                                <div class="report-actions">
+                                    <!-- TODO(backend): build the report on demand and stream the PDF from this href. -->
+                                    <a class="btn btn--ghost btn--sm" href="/dashboard?report=<?= e(rawurlencode($report['title'])) ?>">
+                                        <?= icon('download') ?>
+                                        Download PDF
+                                    </a>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+
+                <!-- ============ Settings ============ -->
+                <section class="module" id="settings" aria-labelledby="settings-title">
+                    <div class="module-head">
+                        <div>
+                            <h2 id="settings-title">Settings</h2>
+                            <p class="module-sub">Profile and account security.</p>
+                        </div>
+                    </div>
+
+                    <div class="settings-grid">
+                        <form class="settings-card settings-card--wide" method="post" action="/dashboard/action">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="save_profile">
+                            <fieldset>
+                                <legend>Profile</legend>
+                                <p class="settings-sub">Shown on official receipts and exported reports.</p>
+                                <div class="form-grid">
+                                    <div class="field">
+                                        <label for="full-name">Full name</label>
+                                        <input id="full-name" name="full_name" type="text" value="<?= e($profile['name']) ?>">
+                                    </div>
+                                    <div class="field">
+                                        <label for="email">Email address</label>
+                                        <input id="email" name="email" type="email" value="<?= e($profile['email']) ?>">
+                                    </div>
+                                    <div class="field">
+                                        <label for="username">Username</label>
+                                        <input id="username" name="username" type="text" value="<?= e($profile['username']) ?>" autocomplete="username">
+                                    </div>
+                                    <div class="field">
+                                        <label for="role">Role</label>
+                                        <select id="role" name="role">
+                                            <?php foreach ($roleOptions as $roleOption): ?>
+                                                <option value="<?= e($roleOption) ?>"<?= $roleOption === $profile['role'] ? ' selected' : '' ?>><?= e($roleOption) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="settings-actions">
+                                    <button class="btn btn--primary" type="submit">Save changes</button>
+                                </div>
+                            </fieldset>
+                        </form>
+
+                        <form class="settings-card settings-card--wide" method="post" action="/dashboard/action">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="update_password">
+                            <fieldset>
+                                <legend>Security</legend>
+                                <p class="settings-sub">Choose a strong password with at least 12 characters.</p>
+                                <div class="form-grid form-grid--three">
+                                    <div class="field">
+                                        <label for="current-password">Current password</label>
+                                        <input id="current-password" name="current_password" type="password" placeholder="Enter current password" autocomplete="current-password">
+                                    </div>
+                                    <div class="field">
+                                        <label for="new-password">New password</label>
+                                        <input id="new-password" name="new_password" type="password" placeholder="Enter new password" autocomplete="new-password">
+                                    </div>
+                                    <div class="field">
+                                        <label for="confirm-password">Confirm new password</label>
+                                        <input id="confirm-password" name="confirm_password" type="password" placeholder="Repeat new password" autocomplete="new-password">
+                                    </div>
+                                </div>
+                                <div class="settings-actions">
+                                    <button class="btn btn--ghost" type="reset">Discard</button>
+                                    <button class="btn btn--primary" type="submit">Update password</button>
+                                </div>
+                            </fieldset>
+                        </form>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <script type="module" src="<?= e(Vite::asset('resources/js/mobile-nav.js')) ?>"></script>
+</body>
+</html>

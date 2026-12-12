@@ -24,7 +24,8 @@ $pdo->exec("
     )
 ");
 
-$files = glob(MIGRATIONS_PATH . '/*.php');
+$files = glob(MIGRATIONS_PATH . '/*.php') ?: [];
+sort($files);
 
 foreach ($files as $file) {
     $name = basename($file);

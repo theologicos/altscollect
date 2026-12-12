@@ -20,6 +20,24 @@ class Session
         $_SESSION['_csrf_token'] = bin2hex(random_bytes(32));
     }
 
+    public function token(): string
+    {
+        if (empty($_SESSION['_csrf_token']) || !is_string($_SESSION['_csrf_token'])) {
+            $this->regenerateToken();
+        }
+
+        return $_SESSION['_csrf_token'];
+    }
+
+    public function verifyToken(?string $token): bool
+    {
+        if ($token === null || $token === '' || empty($_SESSION['_csrf_token']) || !is_string($_SESSION['_csrf_token'])) {
+            return false;
+        }
+
+        return hash_equals($_SESSION['_csrf_token'], $token);
+    }
+
     public function flash(string $key, mixed $value): void
     {
         $_SESSION['_flash'][$key] = $value;
@@ -37,5 +55,15 @@ class Session
     public function put(string $key, mixed $value): void
     {
         $_SESSION[$key] = $value;
+    }
+
+    public function get(string $key, mixed $default = null): mixed
+    {
+        return $_SESSION[$key] ?? $default;
+    }
+
+    public function has(string $key): bool
+    {
+        return isset($_SESSION[$key]);
     }
 }

@@ -4,19 +4,21 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\ValidationException;
 use App\Models\User;
 
 class AuthController extends Controller
 {
-    public function __construct(private User $user) {}
+    public function __construct(private User|\Closure $user) {}
 
     public function loginForm(Request $request): void
     {
         $session = $request->session();
 
         $this->view('auth/login', [
-            'errors' => $session->getFlash('errors', []),
-            'old' => $session->getFlash('old', []),
+            'errors'  => $session->getFlash('errors', []),
+            'old'     => $session->getFlash('old', []),
+            'success' => $session->getFlash('success', ''),
         ]);
     }
 
@@ -24,25 +26,20 @@ class AuthController extends Controller
     {
         try {
             $credentials = $request->validate([
-                'email' => 'required|email',
-                'password' => 'required'
+                'email'    => 'required|email',
+                'password' => 'required',
             ]);
-        } catch (\InvalidArgumentException $e) {
-            $request->session()->flash('errors', [
-                'email' => 'Email must be valid.',
-            ]);
-
+        } catch (ValidationException $e) {
+            $request->session()->flash('errors', $e->errors());
             $request->session()->flash('old', [
-                'email' => $request->input('email'),
+                'email' => (string) $request->input('email', ''),
             ]);
 
             $this->redirect('/login');
             return;
         }
 
-        // $remember = $request->boolean('remember');
-
-        $user = $this->user->findByEmail($credentials['email']);
+        $user = $this->userModel()->findByEmail($credentials['email']);
 
         if (!$user || !password_verify(
             $credentials['password'],
@@ -63,16 +60,17 @@ class AuthController extends Controller
         $session = $request->session();
 
         $session->regenerate();
+        $session->regenerateToken();
 
         $session->put('user', [
-            'id' => $user['id'],
-            'name' => $user['name'],
+            'id'    => $user['id'],
+            'name'  => trim((string) $user['name']),
             'email' => $user['email'],
         ]);
 
         $session->flash('success', 'Welcome back!');
 
-        $this->redirect('/');
+        $this->redirect('/dashboard');
     }
 
     public function logout(Request $request): void
@@ -84,6 +82,15 @@ class AuthController extends Controller
 
         $session->flash('success', 'You have been logged out.');
 
-        $this->redirect('/');
+        $this->redirect('/login');
+    }
+
+    private function userModel(): User
+    {
+        if ($this->user instanceof \Closure) {
+            $this->user = ($this->user)();
+        }
+
+        return $this->user;
     }
 }

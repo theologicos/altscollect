@@ -1,0 +1,71 @@
+# AltsCollect — Overall Integration Status & Progress
+
+## 1. Current Git & Environment Snapshot (2026-12-12)
+
+- **Active Integration Branch:** `feature/fullstack-integration` (branched from `origin/feature/backend` at `001e2ec`)
+- **Preserved Original Branches:**
+  - `origin/feature/backend` (`001e2ec`) — Untouched backend baseline
+  - `origin/Features/Frontend` (`460353e`) — Latest frontend source (`7fe2d07` + `82ae61d` `/team` + `9760e15` `mobile-nav.js` + `3c0fe97` tabbed Dashboard + `460353e` Cashier Print Receipts)
+  - Local `Features/Frontend` (`82ae61d`) and `stash@{0}` (`5d8c79d`) preserved untouched
+- **Vite & XAMPP Setup Status:**
+  - `npm install` + `npm run build` verified (`vite v8.3.8`, 0 warnings, `public/build/.vite/manifest.json` generated for all 7 entries; `public/hot` HMR verified on `127.0.0.1:5173`).
+  - `public/.htaccess` present for Apache `mod_rewrite` (`DocumentRoot` → `public/` or `php -S localhost:8000 -t public`).
+- **Database & Migration Status:**
+  - Local gitignored `.env` configured for `127.0.0.1:3306` (`DB_NAME=altscollect`).
+  - Migrations `001_create_users_table.php` and `002_add_test_user.php` executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`); `migrations` and `users` tables verified with `admin@example.com` present.
+
+---
+
+## 2. Overall Integration Status Review & Corrections Applied
+
+### Integrated From `feature/backend` (`001e2ec`) + `origin/Features/Frontend` (`460353e`)
+- Core MVC & PDO foundation (`Router`, `Database`, `Model`, `Request`, `Session`, `Middleware`, `Vite`, `AuthController`, `User`, `bin/migrate.php`, migrations `001`/`002`).
+- All latest frontend designs ported onto Vite (`resources/css/{app,login,register,dashboard,cashier,team}.css`, `resources/js/mobile-nav.js`):
+  - Login & preserved admin-creation `register.php` template (public `/register` disabled)
+  - Tabbed Admin Fleet Dashboard + simplified Settings (`3c0fe97`)
+  - Cashier Desk + Collections History (`460353e`)
+  - Public Development Team `/team` directory (`82ae61d` + `9760e15`)
+  - Styled `/users` navigation hub (`9760e15`)
+- Hybrid security & API foundation: `CsrfMiddleware` + `csrf_field()`, `POST`-only `/logout` → `/login`, `AuthMiddleware` (`302` web / `401` JSON), `GuestMiddleware` → `/dashboard`, `Router` `{param}` + `PUT`/`PATCH`/`DELETE` + JSON `404`, `Model::$fillable`, `Request` JSON + per-field `ValidationException`, and `GET /api/health`.
+
+### Integration Defects Found & Corrected During Review
+1. **Cashier Collections profile & mobile table attributes:** `CashierController::collections()` did not pass `$profile` (`collections.php` hardcoded `"Cashier"` in the sidebar), and upstream commit `460353e` dropped `data-label="Recorded"` and `data-label="Remarks"` on the last two columns in `collections.php`. Fixed both without altering layout.
+2. **Consistent `Request` & session handling across controllers:** Updated `UserController::index(Request $request)` and `TeamController::index(Request $request)` to accept `Request` and pass `'signedIn' => $request->session()->has('user')` consistently.
+3. **Deterministic migration ordering:** Added `sort($files)` in `bin/migrate.php` (`glob()` return order is OS/filesystem-dependent).
+4. **Documentation & Git index cleanup:** Synchronized `docs/features/development-team.md` with Vite + `$_SESSION['user']` + removed `/register` links, and ran mixed `git reset` to clear partial staging flags without altering files.
+
+### Incomplete / Deferred Features & Known Limitations
+- **Upstream partial Print Receipts UI (`460353e`):** `CashierController::collections()`, `collections.php` (`row-clickable`, `data-collection`), and `cashier.css` (`.receipt-dialog`, `@media print`) were ported faithfully from `460353e`, where the interactive receipt `<dialog>` HTML + JS click/print handler was not yet committed upstream.
+- **Unconnected mock data (planned for Phases 2–5):** `DashboardController` and `CashierController` still use hardcoded sample arrays and placeholder flash responses; `Users` CRUD, `Owners`, `Taxis`, `Drivers`, `Collections`, configurable split settings, and `Financial Records` remain unimplemented until design approval.
+- **Settings/UI cleanups deferred to Phases 2–5:** Self-editable `role` `<select>` in `dashboard/index.php` (must become read-only/ignored server-side in Phase 2) and `$preferences['day_close']` wiring (Phase 5).
+
+---
+
+## 3. Verified Checks (2026-12-12)
+
+- **Vite Production Build (`npm run build`):** Passed in 113 ms, 0 warnings, all 7 entries generated in `public/build/.vite/manifest.json`.
+- **Vite Dev Mode (`public/hot`):** Verified in prior pass (`http://127.0.0.1:5173/@vite/client` `200`, `public/hot` cleaned on exit).
+- **PHP Syntax Lint (`php -l`):** 39 / 39 `.php` files passed with 0 errors.
+- **In-Memory Controller + View Render Harness (all 6 routed views with simulated `$_SESSION['user']`):** `auth/login`, `team/index`, `users/index`, `dashboard/index`, `cashier/cashierdashboard`, `cashier/collections` all passed (`ok=YES`, `missing=0` Vite bundles on disk, `staleCss=no`, `staleLogout=no`, `staleReg=no`, `phpErr=no`, `logoutForm=YES` on all 3 authenticated workspace views).
+- **Live HTTP Checks (`php -S 127.0.0.1:8085 -t public`):**
+  - `GET /login` → `200`, built CSS `200`
+  - `GET /team` → `200`, built CSS `200`, built JS `200`
+  - `GET /register`, `POST /register`, `GET /logout` → `404`
+  - `GET /`, `/dashboard`, `/cashierdashboard`, `/collections`, `/users` (guest) → `302 Location: /login`
+  - `GET /dashboard` (`Accept: application/json`, guest) → `401` JSON
+  - `POST /login` (no CSRF) → `403`; `POST /login` (valid CSRF, empty password) → `302 /login` with `'Password is required.'` + preserved email
+  - `GET /api/health` → `200` JSON; `GET /api/does-not-exist` → `404` JSON
+- **Live Authenticated End-to-End Checks Against XAMPP MySQL (`127.0.0.1:3306`):**
+  - `POST /login` (invalid password + valid CSRF) → `302 Location: /login` with `'The provided credentials do not match our records.'`
+  - `POST /login` (`admin@example.com` / `password` + valid CSRF) → `302 Location: /dashboard`
+  - `GET /` and `GET /login` (authenticated) → `302 Location: /dashboard` (no redirect loop)
+  - `GET /dashboard` → `200`, renders `'Welcome back!'` flash and `admin@example.com`, 0 PHP errors
+  - `GET /cashierdashboard`, `GET /collections`, `GET /users`, `GET /team` (authenticated) → all `200`, 0 PHP errors
+  - `POST /dashboard/action` (`add_taxi` + valid CSRF) → `302 Location: /dashboard#taxi-management`
+  - `POST /logout` (valid CSRF) → `302 Location: /login`, renders `'You have been logged out.'`, and subsequent `GET /dashboard` returns `302 Location: /login`
+
+---
+
+## 4. Recommended Next Steps Before Phase 2
+
+1. Review and confirm the open questions in [DESIGN_PROPOSALS.md](DESIGN_PROPOSALS.md) (role-permission matrix & configurable split timing Option A vs Option B) before starting **Phase 2**.

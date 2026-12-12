@@ -2,23 +2,34 @@
 
 use App\Core\Vite;
 
+/**
+ * auth/login.php — the sign-in page (the V for AuthController::loginForm()).
+ *
+ * Receives:
+ *   $errors  — associative array of field validation errors
+ *   $old     — repopulated input values
+ *   $success — optional one-shot success message (e.g. after logout)
+ */
+$firstError = '';
+if (!empty($errors) && is_array($errors)) {
+    $firstError = (string) reset($errors);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f5fb">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Sign in</title>
-    <link rel="stylesheet" href="<?= Vite::asset('resources/css/login.css') ?>">
+    <?= Vite::devClient() ?>
+    <link rel="stylesheet" href="<?= e(Vite::asset('resources/css/login.css')) ?>">
 </head>
-
 <body>
     <main class="page">
         <section class="card" aria-labelledby="login-title">
-            <a class="brand" href="#" aria-label="Northstar home">
+            <a class="brand" href="/" aria-label="ALTSCOLLECT home">
                 <span>ALTSCOLLECT</span>
             </a>
 
@@ -29,10 +40,14 @@ use App\Core\Vite;
             </div>
 
             <form class="login-form" method="post" action="/login">
-                <?php if (isset($errors['email'])): ?>
-                    <p class="form-error" role="alert">
-                        <?= htmlspecialchars($errors['email'] ?? ''); ?>
-                    </p>
+                <?= csrf_field() ?>
+
+                <?php if ($success !== ''): ?>
+                    <p class="form-success" role="status"><?= e($success) ?></p>
+                <?php endif; ?>
+
+                <?php if ($firstError !== ''): ?>
+                    <p class="form-error" role="alert"><?= e($firstError) ?></p>
                 <?php endif; ?>
 
                 <div class="field">
@@ -43,8 +58,9 @@ use App\Core\Vite;
                         type="email"
                         placeholder="you@example.com"
                         autocomplete="email"
-                        value="<?= htmlspecialchars($old['email'] ?? ''); ?>"
-                        required>
+                        value="<?= e($old['email'] ?? '') ?>"
+                        required
+                    >
                 </div>
 
                 <div class="field">
@@ -57,15 +73,16 @@ use App\Core\Vite;
                         type="password"
                         placeholder="Enter your password"
                         autocomplete="current-password"
-                        required>
+                        required
+                    >
                 </div>
 
                 <button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
             </form>
 
-            <p class="signup">Don't have an account? <a class="text-link" href="/register">Create one</a></p>
+            <p class="signup">Need staff access? Contact your Fleet Administrator.</p>
+            <p class="signup signup--secondary">Meet <a class="text-link" href="/team">Our Development Team</a></p>
         </section>
     </main>
 </body>
-
 </html>
