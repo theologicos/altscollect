@@ -13,7 +13,7 @@
 - **Database & Migration Status:**
   - Local gitignored `.env` configured for `127.0.0.1:3306` (`DB_NAME=altscollect`).
   - All 9 migrations (`001_create_users_table.php` through `009_create_financial_records_table.php`) executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`).
-  - Development accounts (`admin`, `opsmanager`, `cashier01`, unified dev password `pass1234`), fleet master data (`5` owners, `6` taxis, `6` drivers), default `60.00/40.00` split setting, `5` sample collections, and `6` sample financial records seeded via `bin/seed.php` and synchronized with phpMyAdmin SQL files (`database/schema.sql`, `database/seed.sql`).
+  - Development accounts (`admin`, `opsmanager`, `cashier01`, unified dev password `pass1234`), fleet master data (`5` owners, `6` taxis, `6` drivers), default `60.00/40.00` split setting, `13` sample collections (`5` today + `8` historical trend rows), and `6` sample financial records seeded via `bin/seed.php` and synchronized with phpMyAdmin SQL files (`database/schema.sql`, `database/seed.sql`).
 - **Onboarding & Documentation:** Step-by-step migration, local runbook, seeded credentials, and Postman quickstart documented in [SETUP_GUIDE.md](SETUP_GUIDE.md).
 
 ---
@@ -107,7 +107,9 @@
 
 - **Live Operational Alerts Popover (`DashboardController`, `dashboard/index.php`, `dashboard.css`, `dashboard.js`):** Replaced the decorative topbar bell icon with a native Popover API + `@supports (position-area)` panel driven by live `Open` daily collections and `Pending` financial entries, including a progressive-enhancement JS fallback and automatic ping-badge hiding when zero alerts remain.
 - **Cashier & Staff Self-Profile Web UI (`ProfileController`, `profile/index.php`, `partials/sidebar.php`):** Added `GET /profile`, `POST /profile`, and `POST /profile/password` across all 3 staff roles (with Cashier sidebar link + mobile quick-nav pills) enforcing unique email/username checks, read-only `Role`, CSRF protection, and session/CSRF regeneration on password updates.
-- **Dead Code & Unused Registration Cleanup:** Removed unreachable `handlePlaceholder()` / `record_payment` / `save_preferences` branches and stale `TODO(backend)` comments from `DashboardController.php`, and removed the unrouted `resources/views/auth/register.php`, `resources/css/register.css`, and Vite entry from `vite.config.js`.
+- **Dead Code & Unused Registration Cleanup (`4159fca`, `81ff85a`):** Removed unreachable `handlePlaceholder()` / `record_payment` / `save_preferences` branches and stale `TODO(backend)` comments from `DashboardController.php`, removed unrouted `register.php` / `register.css` / empty `app.css` from `vite.config.js` (now `8` entries: `5` CSS + `3` JS), removed the unwired bell button in `cashierdashboard.php` + duplicate split handler in `cashier.js`, and updated Postman collection naming (`00`–`10`).
+- **Enriched `#overview` & Sidebar Fixes (`10d4403`):** Upgraded `/dashboard#overview` below the 4 KPI cards with live Today's Collections, 7-day trend bar chart, Active Collection Split card, and Monthly Financial Position cards; fixed desktop `.icon-btn.sidebar-close` specificity and blended `.nav` scrollbar styling across `dashboard.css` and `cashier.css`.
+- **Weekly & Monthly Analytics & Historical Seed (`f7db0a3`):** Added `Collection::summarizeDateRange()` and `monthlyTrend(6)`, exposed `weekly_analytics` & `monthly_analytics` on `GET /api/reports/summary`, built the `#reports` analytics KPIs, 7-day/6-month charts, and monthly financial category breakdown, and seeded `8` closed historical trend rows (`13` collections total) in `bin/seed.php` and `database/seed.sql`.
 
 ## 10. Remaining Follow-Up Items (Content Only)
 

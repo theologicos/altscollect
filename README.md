@@ -36,7 +36,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
      ```
    - **Option B — phpMyAdmin SQL Import:**
      1. Import `database/schema.sql` to create `altscollect` and all 8 tables (`migrations`, `users`, `owners`, `taxis`, `drivers`, `collection_split_settings`, `collections`, `financial_records`), pre-registering migrations `001`–`009`.
-     2. Import `database/seed.sql` *(local development only)* to insert/update the 3 local dev staff accounts (all password **`pass1234`**) plus 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, 5 daily collections, and 6 financial records.
+     2. Import `database/seed.sql` *(local development only)* to insert/update the 3 local dev staff accounts (all password **`pass1234`**) plus 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, 13 collections (5 today + 8 historical trend rows), and 6 financial records.
    - **Seeded Dev Accounts (password `pass1234` for all three):** `admin@example.com` (`fleet_administrator`), `ops@altscollect.local` (`operations_manager`), and `cashier@altscollect.local` (`cashier`). See [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md) for the complete walkthrough, password reset flag (`--reset-passwords`), and troubleshooting.
 3. **Install Vite dependencies & build frontend assets:**
    ```powershell
@@ -50,7 +50,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
    ```
    *(Or point an Apache VirtualHost `DocumentRoot` to `C:\xampp\htdocs\altscollect\public`; `public/.htaccess` is included for Apache `mod_rewrite`.)*
 
-## Implemented Routes (Complete System — Phases 1–7)
+## Implemented Routes (Complete System — Phases 1–8)
 
 - **Public:**
   - `GET /` — Redirects unauthenticated visitors to `/login`, `cashier` to `/cashierdashboard`, and `fleet_administrator`/`operations_manager` to `/dashboard`.
@@ -62,7 +62,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
   - `POST /logout` — Invalidates session and redirects to `/login` (CSRF-protected).
   - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` — JSON auth APIs.
 - **Role-Protected Workspaces (Single Shared Role-Aware Sidebar `partials/sidebar.php`):**
-  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; live Owners/Taxis/Drivers CRUD, live Daily Collections & Owner aggregates, transactional Day Close, Admin-only Split Configuration, live Financial Records CRUD/posting & CSV Report links).
+  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; enriched `#overview` summary, live operational alerts popover, Owners/Taxis/Drivers CRUD, live Daily Collections & Owner aggregates, transactional Day Close, Admin-only Split Configuration, live Financial Records CRUD/posting, Weekly/Monthly `#reports` analytics & CSV export links).
   - `GET /reports/export?type={collections|drivers|financial|fleet}` — Authenticated CSV export (`fleet_administrator`, `operations_manager`).
   - `GET /cashierdashboard`, `POST /cashier/collections` — Cashier Desk (`fleet_administrator`, `cashier`).
   - `GET /collections`, `POST /cashier/collections/{id}/close` — Collections History & Printable Official Receipt modal (all 3 staff roles).
@@ -74,7 +74,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
   - `/api/owners*`, `/api/taxis*`, `/api/drivers*` — Fleet Master Data REST APIs (`GET` all staff; `POST`/`PUT` Admin & Ops Manager; `DELETE` Admin only).
   - `GET /api/settings/split` (`Roles::ALL`), `PUT /api/settings/split` (`fleet_administrator` only) — Configurable cooperative/owner split rates with audit history.
   - `GET /api/collections*`, `POST /api/collections`, `PATCH /api/collections/{id}/close`, `POST /api/collections/day-close` — Transactional collections & historical snapshot APIs.
-  - `/api/financial-records*`, `GET /api/reports/summary` — Live ledger CRUD/approval and live JSON report summaries (`fleet_administrator`, `operations_manager`; `PUT`/`PATCH .../post`/`DELETE` Admin only).
+  - `/api/financial-records*`, `GET /api/reports/summary` — Live ledger CRUD/approval and live JSON report summaries (`daily_collections`, `weekly_analytics`, `monthly_analytics`, `driver_performance`, `monthly_financial_statement`, `fleet_utilization`; `fleet_administrator`, `operations_manager`, with `PUT`/`PATCH .../post`/`DELETE` Admin only).
 
 ## Documentation & Postman
 
