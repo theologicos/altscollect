@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap");
+@import "./searchable-select.css";
 
 * {
     box-sizing: border-box;
@@ -1229,6 +1230,138 @@ dialog.receipt-dialog::backdrop {
     overflow-y: auto;
 }
 
+.payment-dialog form {
+    padding-bottom: 12px;
+}
+
+/* ============ Ledger Filter, Sort & Search Toolbar ============ */
+
+.ledger-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    background: #fafbfe;
+}
+
+.ledger-search-wrap {
+    position: relative;
+    display: flex;
+    flex: 1 1 240px;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--muted);
+}
+
+.ledger-search-wrap:focus-within {
+    border-color: var(--green);
+    outline: 2px solid rgba(26, 127, 55, 0.16);
+    outline-offset: 0;
+}
+
+.ledger-search-wrap svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ledger-search {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--heading);
+    font-size: 13.5px;
+}
+
+.ledger-toolbar__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-pills {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    gap: 2px;
+}
+
+.status-pill {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.status-pill:hover {
+    color: var(--heading);
+}
+
+.status-pill.is-active {
+    background: var(--primary);
+    color: #fff;
+}
+
+.date-filter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ledger-date-input,
+.ledger-sort-select {
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--heading);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.date-preset-btn {
+    min-height: 38px;
+    padding: 0 11px;
+}
+
+.date-preset-btn.is-active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+}
+
+.date-preset-btn.is-active:hover {
+    background: var(--primary-hover);
+}
+
+.ledger-empty-filter td {
+    padding: 22px 14px;
+    color: var(--muted);
+    text-align: center;
+}
+
 @media (max-width: 700px) {
     .topbar {
         flex-wrap: wrap;
@@ -1244,5 +1377,58 @@ dialog.receipt-dialog::backdrop {
 
     .period-label {
         font-size: 12px;
+    }
+}
+
+@media (max-width: 640px) {
+    .ledger-toolbar {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .ledger-search-wrap {
+        flex-basis: 100%;
+        min-height: 44px;
+    }
+
+    .ledger-search,
+    .ledger-date-input,
+    .ledger-sort-select {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .ledger-toolbar__filters {
+        width: 100%;
+        gap: 8px;
+    }
+
+    .status-pills {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .status-pill {
+        min-height: 38px;
+        padding: 0 8px;
+    }
+
+    .date-filter-group {
+        width: 100%;
+    }
+
+    .ledger-date-input {
+        flex: 1 1 150px;
+    }
+
+    .date-preset-btn {
+        min-height: 44px;
+        flex: 0 0 auto;
+    }
+
+    .ledger-sort-wrap,
+    .ledger-sort-select {
+        width: 100%;
     }
 }

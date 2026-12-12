@@ -30,8 +30,13 @@ class Collection extends Model
     /**
      * @return list<array<string, mixed>>
      */
-    public function findAllDetailed(?string $date = null, ?string $status = null, int $limit = 100): array
-    {
+    public function findAllDetailed(
+        ?string $date = null,
+        ?string $status = null,
+        int $limit = 100,
+        string $sort = 'newest',
+        ?string $search = null
+    ): array {
         $limit = max(1, min(500, $limit));
         $where = [];
         $params = [];
@@ -46,7 +51,28 @@ class Collection extends Model
             $params['status'] = $status;
         }
 
+        if ($search !== null && trim($search) !== '') {
+            $like = '%' . trim($search) . '%';
+            $where[] = "(
+                c.receipt_number LIKE :q1
+                OR d.name LIKE :q2
+                OR t.taxi_number LIKE :q3
+                OR t.plate_number LIKE :q4
+                OR o.name LIKE :q5
+                OR COALESCE(c.remarks, '') LIKE :q6
+            )";
+            $params['q1'] = $like;
+            $params['q2'] = $like;
+            $params['q3'] = $like;
+            $params['q4'] = $like;
+            $params['q5'] = $like;
+            $params['q6'] = $like;
+        }
+
         $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
+        $orderSql = $sort === 'oldest'
+            ? 'ORDER BY c.collection_date ASC, c.id ASC'
+            : 'ORDER BY c.collection_date DESC, c.id DESC';
 
         $sql = "SELECT
                     c.*,
@@ -64,7 +90,7 @@ class Collection extends Model
                 INNER JOIN `users` u_rec ON u_rec.id = c.recorded_by
                 LEFT JOIN `users` u_cls ON u_cls.id = c.closed_by
                 {$whereSql}
-                ORDER BY c.collection_date DESC, c.id DESC
+                {$orderSql}
                 LIMIT :lim";
 
         $stmt = $this->db->prepare($sql);

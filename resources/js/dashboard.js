@@ -1,7 +1,12 @@
 /**
- * dashboard.js — progressive enhancement for Fleet Master Data modals & filtering.
+ * dashboard.js — progressive enhancement for Fleet Master Data modals,
+ * searchable entity inputs, & filtering.
  */
+import { initSearchableSelects } from './searchable-select.js';
+
 (function () {
+    initSearchableSelects();
+
     function openDialogById(id) {
         var dialog = document.getElementById(id);
         if (dialog && typeof dialog.showModal === 'function') {
@@ -42,7 +47,11 @@
             document.getElementById('edit-taxi-id').value = btn.getAttribute('data-id') || '';
             document.getElementById('edit-taxi-number').value = btn.getAttribute('data-taxi-number') || '';
             document.getElementById('edit-plate-number').value = btn.getAttribute('data-plate-number') || '';
-            document.getElementById('edit-taxi-owner-id').value = btn.getAttribute('data-owner-id') || '';
+            var ownerSelect = document.getElementById('edit-taxi-owner-id');
+            if (ownerSelect) {
+                ownerSelect.value = btn.getAttribute('data-owner-id') || '';
+                ownerSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
             openDialogById('edit-taxi-dialog');
         });
     });

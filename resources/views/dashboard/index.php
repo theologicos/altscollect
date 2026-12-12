@@ -1067,7 +1067,7 @@ use App\Core\Vite;
                 </div>
                 <div class="field">
                     <label for="create-taxi-owner">Owner</label>
-                    <select id="create-taxi-owner" name="owner_id" required>
+                    <select id="create-taxi-owner" name="owner_id" data-searchable-select data-search-placeholder="Search or select owner…" required>
                         <option value="">Select owner…</option>
                         <?php foreach ($owners as $owner): ?>
                             <option value="<?= (int) $owner['id'] ?>"><?= e($owner['name']) ?></option>
@@ -1102,7 +1102,8 @@ use App\Core\Vite;
                 </div>
                 <div class="field">
                     <label for="edit-taxi-owner-id">Owner</label>
-                    <select id="edit-taxi-owner-id" name="owner_id" required>
+                    <select id="edit-taxi-owner-id" name="owner_id" data-searchable-select data-search-placeholder="Search or select owner…" required>
+                        <option value="">Select owner…</option>
                         <?php foreach ($owners as $owner): ?>
                             <option value="<?= (int) $owner['id'] ?>"><?= e($owner['name']) ?></option>
                         <?php endforeach; ?>
