@@ -8,7 +8,7 @@
   - `origin/Features/Frontend` (`460353e`) — Latest frontend source (`7fe2d07` + `82ae61d` `/team` + `9760e15` `mobile-nav.js` + `3c0fe97` tabbed Dashboard + `460353e` Cashier Print Receipts)
   - Local `Features/Frontend` (`82ae61d`) and `stash@{0}` (`5d8c79d`) preserved untouched
 - **Vite & XAMPP Setup Status:**
-  - `npm install` + `npm run build` verified (`vite v8.3.8`, 0 warnings, `public/build/.vite/manifest.json` generated for all 9 entries: 6 CSS + 3 JS; `public/hot` HMR verified on `127.0.0.1:5173`).
+  - `npm install` + `npm run build` verified (`vite v8.3.8`, 0 warnings, `public/build/.vite/manifest.json` generated for all 8 entries: 5 CSS + 3 JS; `public/hot` HMR verified on `127.0.0.1:5173`).
   - `public/.htaccess` present for Apache `mod_rewrite` (`DocumentRoot` → `public/` or `php -S localhost:8000 -t public`).
 - **Database & Migration Status:**
   - Local gitignored `.env` configured for `127.0.0.1:3306` (`DB_NAME=altscollect`).

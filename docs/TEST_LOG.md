@@ -202,3 +202,7 @@ Executed via `php -S 127.0.0.1:8090 -t public` backed by live MySQL (`altscollec
 ### Dashboard `#overview` Upgrade & Sidebar CSS Cleanup
 - **Vite Build (`npm.cmd run build`) & `php -l`:** Built in `164 ms`, `0` warnings (`dashboard-DkXoqGQQ.css` 26.56 kB, `cashier-DruDCPP-.css` 15.68 kB); `php -l resources/views/dashboard/index.php` passed with 0 errors.
 - **Live HTTP & CSS Verification (`php -S 127.0.0.1:8093 -t public`, `OVERVIEW_VERIFICATION_FAILURES=0`):** Verified `GET /dashboard` (`200`) renders enriched `#overview` (`Today's collections` live table, `Last 7 days` chart, `Active collection split`, `Monthly Financial Position`) and confirmed served `dashboard-*.css` and `cashier-*.css` include `.icon-btn.sidebar-close`, `.overview-grid`, and `scrollbar-color`.
+
+### Redundancy & Polish Cleanup
+- **Vite Build (`npm.cmd run build`) & `php -l`:** Built `9` modules / `8` entries in `149 ms`, `0` warnings (`app.css` removed cleanly); `php -l` passed on `cashierdashboard.php` and `errors/403.php`.
+- **Live HTTP, Postman & Link Verification (`php -S 127.0.0.1:8094 -t public`, `CLEANUP_VERIFICATION_FAILURES=0`):** Verified Cashier `/cashierdashboard` (`200`, unwired bell removed), built `cashier-*.js` (`200`, duplicate split handler removed), `/dashboard` Cashier `403` page (`200`/`403`, no `app-*.css`), valid Postman JSON (`11` folders), and `0` broken local doc links.

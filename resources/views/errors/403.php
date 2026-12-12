@@ -8,7 +8,6 @@ $roleLabel = $roleLabel ?? 'Staff';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>403 Forbidden — ALTSCOLLECT</title>
-    <?= \App\Core\Vite::tags('resources/css/app.css') ?>
     <style>
         .forbidden-shell {
             min-height: 100vh;

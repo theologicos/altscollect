@@ -195,7 +195,7 @@ All three local development accounts share the same password (**`pass1234`**) fo
 3. Select the **AltsCollect Local (XAMPP / Dev Seeder)** environment in the top-right dropdown.
    - `base_url` defaults to `http://localhost:8000`.
    - `admin_password`, `ops_password`, and `cashier_password` are pre-set to `pass1234`.
-4. Run requests in folder order (`00` → `09`):
+4. Run requests in folder order (`00` → `10`):
    - Call **`GET /api/auth/csrf`** first (or any login request that refreshes `{{csrf_token}}`); Postman's cookie jar persists `PHPSESSID` and request scripts extract `csrf_token` automatically.
    - See [API & Route Reference](API.md) for every endpoint contract, status code, and RBAC matrix.
 

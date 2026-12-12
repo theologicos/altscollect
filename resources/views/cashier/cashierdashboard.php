@@ -54,10 +54,6 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
                 </div>
                 <div class="topbar-actions">
                     <span class="period-label">Active split: <?= e($activeSplit['cooperative_percent']) ?>% / <?= e($activeSplit['owner_percent']) ?>%</span>
-                    <button class="icon-btn notification" type="button" aria-label="Notifications">
-                        <?= icon('bell') ?>
-                        <span class="ping" aria-hidden="true"></span>
-                    </button>
                 </div>
             </header>
 

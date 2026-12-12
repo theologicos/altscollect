@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "AltsCollect API — Phase 2 (Auth, Profile, RBAC & Staff Users)",
+    "name": "AltsCollect API — Full-Stack Collection (Auth, Users, Fleet, Collections, Finance & Reports)",
     "_postman_id": "a7f23a90-4f2d-4f6a-a101-202612120001",
-    "description": "Stateful session + CSRF Postman collection for AltsCollect Phase 2.",
+    "description": "Stateful session + CSRF Postman collection covering all AltsCollect APIs across Auth, Profile, Users, Owners, Taxis, Drivers, Split Settings, Collections, Financial Records, and Reports.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

@@ -146,22 +146,4 @@
             window.print();
         });
     }
-
-    // Auto-sync Cooperative + Owner split inputs to 100.00 in Dashboard Settings
-    var coopInput = document.getElementById('split-coop-percent');
-    var ownerInput = document.getElementById('split-owner-percent');
-    if (coopInput && ownerInput) {
-        coopInput.addEventListener('input', function () {
-            var c = Number(coopInput.value);
-            if (Number.isFinite(c) && c >= 0 && c <= 100) {
-                ownerInput.value = (100 - c).toFixed(2);
-            }
-        });
-        ownerInput.addEventListener('input', function () {
-            var o = Number(ownerInput.value);
-            if (Number.isFinite(o) && o >= 0 && o <= 100) {
-                coopInput.value = (100 - o).toFixed(2);
-            }
-        });
-    }
 })();

@@ -58,7 +58,6 @@ export default defineConfig({
 
         rollupOptions: {
             input: [
-                'resources/css/app.css',
                 'resources/css/login.css',
                 'resources/css/dashboard.css',
                 'resources/css/cashier.css',
