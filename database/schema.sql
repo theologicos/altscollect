@@ -1,5 +1,5 @@
 -- =============================================================================
--- AltsCollect — Phase 4 Database Schema (phpMyAdmin / MySQL / MariaDB)
+-- AltsCollect — Complete Database Schema (Migrations 001-009, phpMyAdmin / MySQL)
 -- =============================================================================
 -- Compatible with:
 --   - phpMyAdmin SQL Import (MariaDB 10.4+ / MySQL 8.0+, utf8mb4, InnoDB)
@@ -8,11 +8,11 @@
 -- Usage in phpMyAdmin:
 --   1. Open phpMyAdmin -> Import tab -> select `database/schema.sql` -> Go.
 --   2. Then import `database/seed.sql` for local development test accounts and
---      sample fleet/collection data, or run `php bin/create-admin.php` from CLI.
+--      sample fleet/collection/financial data, or run `php bin/create-admin.php`.
 --
--- Note: Importing this file records migrations 001-008 in `migrations` so
+-- Note: Importing this file records migrations 001-009 in `migrations` so
 -- subsequent `php bin/migrate.php` executions skip already-applied schema steps
--- and only run newer Phase 5+ migrations.
+-- and only run newer migrations.
 -- =============================================================================
 
 SET NAMES utf8mb4;

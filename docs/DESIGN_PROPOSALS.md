@@ -1,4 +1,6 @@
-# AltsCollect — Phase 2–4 Design Proposals (For Review & Approval)
+# AltsCollect — Phase 2–4 Design Proposals (Historical Design Record)
+
+> **Status Note:** This document captures the design specifications prepared ahead of Phases 2–4 and subsequently approved and implemented across Phases 2–7. For the authoritative live implementation contracts, see [SETUP_GUIDE.md](SETUP_GUIDE.md), [API.md](API.md), and [DATABASE.md](DATABASE.md) *(note: implemented staff passwords enforce a minimum of 8 characters)*.
 
 All proposals below reflect the confirmed project architecture and approved Phase 2 decisions:
 1. Only administrators create staff accounts (no public registration).

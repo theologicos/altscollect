@@ -173,3 +173,16 @@ Executed via `php -S 127.0.0.1:8090 -t public` backed by live MySQL (`altscollec
   - `Cashier`: `/cashierdashboard` & `/collections` render `#app-sidebar` with `/cashierdashboard`, `/collections`, `/team` and omit `/dashboard` & `/users`.
   - `/users` renders `body.users-page` and `data-label` table cells; served `users-*.css` (`200`) includes `.users-page` visibility override; served `cashier-*.css` (`200`) includes `.nav-label` and `.nav-count`.
 - **Full API & DB Regression Smoke:** `GET /api/auth/me`, `/api/users`, `/api/owners`, `/api/taxis`, `/api/drivers`, `/api/settings/split`, `/api/collections`, `/api/financial-records`, `/api/reports/summary` all returned `200` (`success: true`); `/reports/export?type=collections` returned `200 text/csv`; seeded DB counts verified (`3,5,6,6,1,5,6`, `VERIFICATION_FAILURES=0`).
+
+---
+
+## Documentation Sync & Uniform Dev Password Verification (`pass1234`)
+
+- **PHP Syntax Lint (`php -l bin/seed.php`):** Passed (`No syntax errors detected`).
+- **Live Dev Seeder (`php bin/seed.php --reset-passwords` & idempotent re-run):** Updated `admin@example.com`, `ops@altscollect.local`, and `cashier@altscollect.local` in live XAMPP MySQL (`altscollect`) to `pass1234`; second `php bin/seed.php` run skipped all existing rows cleanly.
+- **Temporary DB SQL Verification (`altscollect_sql_verify`):**
+  - Imported `database/schema.sql` (2 runs) and `database/seed.sql` (2 runs): verified `TEMP_COUNTS=9,3,5,6,6,1,5,6` and `password_verify('pass1234', ...)` passed for all 3 users (`active=1`).
+  - Simulated legacy migration `002` overwrite (`admin@example.com` hash set to `'password'` and `is_active=0`), re-imported `database/seed.sql`, and verified `ON DUPLICATE KEY UPDATE` restored `pass1234` and `active=1`.
+  - Dropped temporary DB (`TEMP_DB_CLEANUP=CLEAN`).
+- **Live HTTP Auth Regression (`php -S 127.0.0.1:8091 -t public`):** Verified for all 3 seeded accounts that legacy passwords return `401 Unauthorized`, `pass1234` returns `200 OK` with the expected `role` and no `password` key, and `POST /api/auth/logout` returns `200 OK` (`HTTP_VERIFICATION_FAILURES=0`).
+- **Documentation & Postman Integrity:** Verified `0` broken local markdown links across all 8 files (`README.md` + `docs/**/*.md`), `0` stale `OpsPass123`/`CashierPass123`/`001-008` matches in active docs/SQL/Postman files, and valid JSON parsing for both Postman collection and environment files.

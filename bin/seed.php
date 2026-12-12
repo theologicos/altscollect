@@ -30,6 +30,8 @@ if (!in_array($env, ['local', 'development', 'testing'], true)) {
 $pdo   = Database::get();
 $users = new User($pdo);
 
+$resetPasswords = in_array('--reset-passwords', $argv ?? [], true);
+
 $adminUser = $users->findByEmail('admin@example.com');
 $adminId   = $adminUser ? (int) $adminUser['id'] : null;
 
@@ -38,7 +40,7 @@ $seedAccounts = [
         'name'      => 'AltsCollect Administrator',
         'username'  => 'admin',
         'email'     => 'admin@example.com',
-        'password'  => 'password',
+        'password'  => 'pass1234',
         'role'      => Roles::FLEET_ADMIN,
         'is_active' => 1,
     ],
@@ -46,7 +48,7 @@ $seedAccounts = [
         'name'      => 'Operations Manager',
         'username'  => 'opsmanager',
         'email'     => 'ops@altscollect.local',
-        'password'  => 'OpsPass123!',
+        'password'  => 'pass1234',
         'role'      => Roles::OPERATIONS_MANAGER,
         'is_active' => 1,
     ],
@@ -54,7 +56,7 @@ $seedAccounts = [
         'name'      => 'Frontdesk Cashier',
         'username'  => 'cashier01',
         'email'     => 'cashier@altscollect.local',
-        'password'  => 'CashierPass123!',
+        'password'  => 'pass1234',
         'role'      => Roles::CASHIER,
         'is_active' => 1,
     ],
@@ -66,7 +68,24 @@ foreach ($seedAccounts as $account) {
         if ($account['email'] === 'admin@example.com' && $adminId === null) {
             $adminId = (int) $existing['id'];
         }
-        echo "Skipped existing user: {$account['username']} ({$account['email']})\n";
+
+        // Migration 002 inserts admin@example.com with legacy 'password'; upgrade it cleanly.
+        $hasLegacyAdminPass = $account['email'] === 'admin@example.com'
+            && password_verify('password', (string) ($existing['password'] ?? ''));
+
+        if ($resetPasswords || $hasLegacyAdminPass) {
+            $updated = $users->update((int) $existing['id'], [
+                'password'  => password_hash($account['password'], PASSWORD_DEFAULT),
+                'is_active' => 1,
+            ]);
+            if (!$updated) {
+                fwrite(STDERR, "Failed to update password for {$account['email']}\n");
+                exit(1);
+            }
+            echo "Updated password for existing user: {$account['username']} ({$account['email']})\n";
+        } else {
+            echo "Skipped existing user: {$account['username']} ({$account['email']})\n";
+        }
         continue;
     }
 

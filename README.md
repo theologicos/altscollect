@@ -35,8 +35,9 @@ Taxi fleet, driver remittance, and collection management system built with a cus
      php bin/create-admin.php --name="Fleet Admin" --username=admin2 --email=admin2@altscollect.local --password="StrongPassword123!"
      ```
    - **Option B — phpMyAdmin SQL Import:**
-     1. Import `database/schema.sql` to create `altscollect`, `migrations`, `users`, `owners`, `taxis`, and `drivers` (pre-registers migrations `001`–`006`).
-     2. Import `database/seed.sql` *(local development only)* to insert the 3 sample dev staff accounts plus 5 sample owners, 6 taxis, and 6 drivers.
+     1. Import `database/schema.sql` to create `altscollect` and all 8 tables (`migrations`, `users`, `owners`, `taxis`, `drivers`, `collection_split_settings`, `collections`, `financial_records`), pre-registering migrations `001`–`009`.
+     2. Import `database/seed.sql` *(local development only)* to insert/update the 3 local dev staff accounts (all password **`pass1234`**) plus 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, 5 daily collections, and 6 financial records.
+   - **Seeded Dev Accounts (password `pass1234` for all three):** `admin@example.com` (`fleet_administrator`), `ops@altscollect.local` (`operations_manager`), and `cashier@altscollect.local` (`cashier`). See [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md) for the complete walkthrough, password reset flag (`--reset-passwords`), and troubleshooting.
 3. **Install Vite dependencies & build frontend assets:**
    ```powershell
    npm install
@@ -76,9 +77,11 @@ Taxi fleet, driver remittance, and collection management system built with a cus
 
 ## Documentation & Postman
 
-- [docs/DATABASE.md](docs/DATABASE.md) — Applied migrations, `users` schema, and CLI utilities.
+- [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md) — Step-by-step XAMPP setup, `schema.sql` / CLI migration guide, Vite build, seeded account credentials (`pass1234`), and Postman quickstart.
+- [docs/DATABASE.md](docs/DATABASE.md) — Applied migrations (`001`–`009`), full 8-table schema, phpMyAdmin SQL import, and CLI utilities.
 - [docs/API.md](docs/API.md) — Endpoint specifications, CSRF workflow, and role matrix.
-- [docs/DESIGN_PROPOSALS.md](docs/DESIGN_PROPOSALS.md) — Confirmed RBAC & Phase 4 split-snapshot specifications.
+- [docs/DESIGN_PROPOSALS.md](docs/DESIGN_PROPOSALS.md) — Historical RBAC & Phase 4 split-snapshot specifications.
 - [docs/PROGRESS.md](docs/PROGRESS.md) — Integration and milestone progress.
 - [docs/TEST_LOG.md](docs/TEST_LOG.md) — Executed build, lint, DB, and live HTTP/API verification records.
+- [docs/features/development-team.md](docs/features/development-team.md) — Public `/team` directory and external portfolio link configuration.
 - [docs/postman/AltsCollect.postman_collection.json](docs/postman/AltsCollect.postman_collection.json) & [docs/postman/AltsCollect.local.postman_environment.example.json](docs/postman/AltsCollect.local.postman_environment.example.json) — Postman v2.1 suite.

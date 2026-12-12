@@ -17,7 +17,7 @@
 | File | Purpose | Status |
 | :--- | :--- | :--- |
 | `001_create_users_table.php` | Creates base `users` table (`id`, `name`, `email`, `password`, timestamps). | Applied |
-| `002_add_test_user.php` | Inserts initial dev user `admin@example.com` (password: `password`). | Applied |
+| `002_add_test_user.php` | Inserts initial dev user `admin@example.com` (initial password: `password`; upgraded to `pass1234` by `bin/seed.php` or `database/seed.sql`). | Applied |
 | `003_update_users_for_rbac.php` | Adds `username`, `role` ENUM, `is_active`, `created_by` FK (`ON DELETE SET NULL`), composite index `idx_users_role_active`, trims legacy names, backfills `admin@example.com` as `fleet_administrator` / username `admin`, enforces `username NOT NULL UNIQUE`. | Applied |
 | `004_create_owners_table.php` | Creates `owners` master table (`id`, `name`, `contact_number`, `address`, timestamps, `idx_owners_name`). | Applied |
 | `005_create_taxis_table.php` | Creates `taxis` master table (`id`, unique `taxi_number`, unique `plate_number`, `owner_id` FK → `owners(id)` `ON DELETE RESTRICT`). | Applied |
@@ -26,7 +26,7 @@
 | `008_create_collections_table.php` | Creates `collections` with `receipt_number` unique key, `split_setting_id` FK, Option A `cooperative_percent_snapshot` / `owner_percent_snapshot`, exact `cooperative_share_amount` / `owner_share_amount`, `Open`/`Closed` status, and audit user FKs. | Applied |
 | `009_create_financial_records_table.php` | Creates `financial_records` ledger table (`id`, `record_date`, unique `reference_code`, `category`, `entry_type`, `amount > 0.00`, `Pending`/`Posted` status, `notes`, `recorded_by` & `posted_by` FKs). | Applied |
 
-*(Existing applied migrations `001`–`008` are never modified or re-run.)*
+*(Existing applied migrations `001`–`009` are never modified or re-run.)*
 
 ---
 
@@ -113,13 +113,13 @@ php bin/create-admin.php --name="Fleet Lead" --username=fleetlead --email=lead@a
 
 ### Development Seeder (`bin/seed.php`)
 
-CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idempotently ensures 3 dev user accounts, 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, and 5 sample today collections exist:
+CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idempotently ensures 3 dev user accounts (all password **`pass1234`**), 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, 5 sample today collections, and 6 sample financial ledger records exist (also automatically upgrades `admin@example.com` if it still holds the legacy `002` `'password'` hash; pass `--reset-passwords` to reset all 3 dev passwords back to `pass1234`):
 
 | Role | Username | Email | Dev Password |
 | :--- | :--- | :--- | :--- |
-| `fleet_administrator` | `admin` | `admin@example.com` | `password` |
-| `operations_manager` | `opsmanager` | `ops@altscollect.local` | `OpsPass123!` |
-| `cashier` | `cashier01` | `cashier@altscollect.local` | `CashierPass123!` |
+| `fleet_administrator` | `admin` | `admin@example.com` | `pass1234` |
+| `operations_manager` | `opsmanager` | `ops@altscollect.local` | `pass1234` |
+| `cashier` | `cashier01` | `cashier@altscollect.local` | `pass1234` |
 
 ### `collection_split_settings` & `collections` (Phase 4)
 

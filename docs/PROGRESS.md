@@ -8,12 +8,13 @@
   - `origin/Features/Frontend` (`460353e`) — Latest frontend source (`7fe2d07` + `82ae61d` `/team` + `9760e15` `mobile-nav.js` + `3c0fe97` tabbed Dashboard + `460353e` Cashier Print Receipts)
   - Local `Features/Frontend` (`82ae61d`) and `stash@{0}` (`5d8c79d`) preserved untouched
 - **Vite & XAMPP Setup Status:**
-  - `npm install` + `npm run build` verified (`vite v8.3.8`, 0 warnings, `public/build/.vite/manifest.json` generated for all 7 entries; `public/hot` HMR verified on `127.0.0.1:5173`).
+  - `npm install` + `npm run build` verified (`vite v8.3.8`, 0 warnings, `public/build/.vite/manifest.json` generated for all 10 entries: 7 CSS + 3 JS; `public/hot` HMR verified on `127.0.0.1:5173`).
   - `public/.htaccess` present for Apache `mod_rewrite` (`DocumentRoot` → `public/` or `php -S localhost:8000 -t public`).
 - **Database & Migration Status:**
   - Local gitignored `.env` configured for `127.0.0.1:3306` (`DB_NAME=altscollect`).
-  - Migrations `001_create_users_table.php`, `002_add_test_user.php`, and `003_update_users_for_rbac.php` plus `004_create_owners_table.php`, `005_create_taxis_table.php`, and `006_create_drivers_table.php` executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`).
-  - Development accounts (`admin`, `opsmanager`, `cashier01`) and fleet master data (`5` owners, `6` taxis, `6` drivers) seeded via `bin/seed.php` and synchronized with phpMyAdmin SQL files (`database/schema.sql`, `database/seed.sql`).
+  - All 9 migrations (`001_create_users_table.php` through `009_create_financial_records_table.php`) executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`).
+  - Development accounts (`admin`, `opsmanager`, `cashier01`, unified dev password `pass1234`), fleet master data (`5` owners, `6` taxis, `6` drivers), default `60.00/40.00` split setting, `5` sample collections, and `6` sample financial records seeded via `bin/seed.php` and synchronized with phpMyAdmin SQL files (`database/schema.sql`, `database/seed.sql`).
+- **Onboarding & Documentation:** Step-by-step migration, local runbook, seeded credentials, and Postman quickstart documented in [SETUP_GUIDE.md](SETUP_GUIDE.md).
 
 ---
 

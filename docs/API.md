@@ -70,7 +70,7 @@
 ```json
 {
   "email": "admin@example.com",
-  "password": "password"
+  "password": "pass1234"
 }
 ```
 - **Responses:**
