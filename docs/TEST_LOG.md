@@ -60,3 +60,10 @@ Executed via `php -S 127.0.0.1:8086 -t public` backed by live MySQL (`altscollec
   - `PUT /api/profile` with tampered `role: cashier` → `200` with `role` unchanged (`fleet_administrator`)
   - `PUT /api/profile/password` mismatch → `422`; valid password update → `200` + rotated CSRF; restored dev password cleanly
   - Temporary verification row removed; final `users` table count verified at 3 seeded rows (`VERIFICATION_FAILURES=0`).
+
+### 4. phpMyAdmin SQL Import Verification (`database/schema.sql` & `database/seed.sql`)
+Executed against a dedicated temporary database (`altscollect_sql_verify`) without altering live `altscollect`:
+- `database/schema.sql` executed twice cleanly via `mysql.exe` (idempotent table creation + 3 rows in `migrations`: `001`–`003`).
+- `database/seed.sql` executed twice cleanly via `mysql.exe` (idempotent insertion of `admin`, `opsmanager`, `cashier01`, with `created_by` FK linked to `admin`).
+- PHP `password_verify()` passed against all 3 imported hashes (`admin@example.com`, `ops@altscollect.local`, `cashier@altscollect.local`).
+- Temporary database `altscollect_sql_verify` dropped cleanly afterward (`SHOW DATABASES LIKE 'altscollect_sql_verify'` empty).

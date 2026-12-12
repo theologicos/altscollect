@@ -77,6 +77,19 @@ CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idem
 
 ---
 
+## phpMyAdmin SQL Import (`database/schema.sql` & `database/seed.sql`)
+
+If you prefer importing via **phpMyAdmin** instead of running CLI migrations:
+
+1. Open phpMyAdmin (`http://localhost/phpmyadmin`) → **Import** tab.
+2. Import [database/schema.sql](../database/schema.sql) first:
+   - Creates the `altscollect` database (`utf8mb4_unicode_ci`) if absent.
+   - Creates `migrations` and `users` matching `001`–`003`.
+   - Records `001_create_users_table.php`, `002_add_test_user.php`, and `003_update_users_for_rbac.php` in `migrations` (`INSERT IGNORE`) so later `php bin/migrate.php` runs do not re-execute applied steps.
+3. Optional (local development / XAMPP only): Import [database/seed.sql](../database/seed.sql) second to idempotently insert the 3 local dev accounts (`admin`, `opsmanager`, `cashier01`) with valid PHP `PASSWORD_DEFAULT` bcrypt hashes.
+
+---
+
 ## Planned Tables (Phases 3–5 — Not Yet Migrated)
 
 - **Phase 3 (Fleet Master Data):** `owners`, `taxis`, `drivers`

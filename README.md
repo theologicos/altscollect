@@ -24,26 +24,26 @@ Taxi fleet, driver remittance, and collection management system built with a cus
    DB_USERNAME=root
    DB_PASSWORD=
    ```
-2. **Run database migrations (with XAMPP MySQL running):**
-   ```powershell
-   php bin/migrate.php
-   ```
-3. **Seed development accounts or create a Fleet Administrator:**
-   - Local development accounts for all 3 roles (`APP_ENV=local`):
+2. **Initialize database schema & accounts (choose CLI or phpMyAdmin):**
+   - **Option A — PHP CLI (recommended):**
      ```powershell
+     php bin/migrate.php
      php bin/seed.php
      ```
-   - Standalone Fleet Administrator CLI tool:
+     Or create an administrator directly without seeding dev accounts:
      ```powershell
      php bin/create-admin.php --name="Fleet Admin" --username=admin2 --email=admin2@altscollect.local --password="StrongPassword123!"
      ```
-4. **Install Vite dependencies & build frontend assets:**
+   - **Option B — phpMyAdmin SQL Import:**
+     1. Import `database/schema.sql` to create `altscollect`, `migrations`, and `users` (pre-registers migrations `001`–`003`).
+     2. Import `database/seed.sql` *(local development only)* to insert the 3 sample dev staff accounts.
+3. **Install Vite dependencies & build frontend assets:**
    ```powershell
    npm install
    npm run build
    ```
    - For active CSS/JS development with live reload, run `npm run dev` (`vite.config.js` manages `public/hot` automatically).
-5. **Serve the application:**
+4. **Serve the application:**
    ```powershell
    php -S localhost:8000 -t public
    ```
