@@ -203,5 +203,5 @@ All endpoints require `AuthMiddleware`. Read endpoints (`GET`) allow all 3 staff
 
 ### Reports & CSV Exports
 
-- `GET /api/reports/summary` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`) — Returns JSON report payloads (`daily_collections`, `driver_performance`, `monthly_financial_statement`, `fleet_utilization`).
+- `GET /api/reports/summary` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`) — Returns JSON report payloads (`daily_collections`, `weekly_analytics` with 7-day summary & daily series, `monthly_analytics` with current-month summary & 6-month trend, `driver_performance`, `monthly_financial_statement`, `fleet_utilization`).
 - `GET /reports/export?type={collections|drivers|financial|fleet}` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`) — Streams downloadable `text/csv` report with CSV formula-injection neutralization (`400` on invalid `type`, `403` for Cashier).

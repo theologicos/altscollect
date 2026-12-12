@@ -24,17 +24,25 @@ class ReportController extends Controller
 
     public function summary(Request $request): void
     {
-        $today = date('Y-m-d');
-        $month = date('Y-m');
+        $today      = date('Y-m-d');
+        $month      = date('Y-m');
+        $weekStart  = (new \DateTimeImmutable('today'))->modify('-6 days')->format('Y-m-d');
+        $monthStart = date('Y-m-01');
+        $monthEnd   = date('Y-m-t');
 
-        $dailySummary = $this->collectionModel()->summarizeForDate($today);
-        $finSummary   = $this->financialModel()->summarizeMonth($month);
-        $finCats      = $this->financialModel()->byCategory($month);
+        $collections    = $this->collectionModel();
+        $dailySummary   = $collections->summarizeForDate($today);
+        $weeklySummary  = $collections->summarizeDateRange($weekStart, $today);
+        $weeklySeries   = $collections->weeklyTrend(7);
+        $monthlySummary = $collections->summarizeDateRange($monthStart, $monthEnd);
+        $monthlySeries  = $collections->monthlyTrend(6);
+        $finSummary     = $this->financialModel()->summarizeMonth($month);
+        $finCats        = $this->financialModel()->byCategory($month);
 
         $allDrivers   = $this->driverModel()->findAllOrdered();
         $allTaxis     = $this->taxiModel()->findAllWithOwner();
         $allOwners    = $this->ownerModel()->findAllWithTaxiCount();
-        $allCols      = $this->collectionModel()->findAllDetailed(null, null, 500);
+        $allCols      = $collections->findAllDetailed(null, null, 500);
 
         $driverStats = [];
         foreach ($allDrivers as $drv) {
@@ -78,6 +86,15 @@ class ReportController extends Controller
                 'daily_collections' => [
                     'date'    => $today,
                     'summary' => $dailySummary,
+                ],
+                'weekly_analytics' => [
+                    'summary'      => $weeklySummary,
+                    'daily_series' => $weeklySeries,
+                ],
+                'monthly_analytics' => [
+                    'month'           => $month,
+                    'summary'         => $monthlySummary,
+                    'six_month_trend' => $monthlySeries,
                 ],
                 'driver_performance' => array_values($driverStats),
                 'monthly_financial_statement' => [

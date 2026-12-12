@@ -206,3 +206,8 @@ Executed via `php -S 127.0.0.1:8090 -t public` backed by live MySQL (`altscollec
 ### Redundancy & Polish Cleanup
 - **Vite Build (`npm.cmd run build`) & `php -l`:** Built `9` modules / `8` entries in `149 ms`, `0` warnings (`app.css` removed cleanly); `php -l` passed on `cashierdashboard.php` and `errors/403.php`.
 - **Live HTTP, Postman & Link Verification (`php -S 127.0.0.1:8094 -t public`, `CLEANUP_VERIFICATION_FAILURES=0`):** Verified Cashier `/cashierdashboard` (`200`, unwired bell removed), built `cashier-*.js` (`200`, duplicate split handler removed), `/dashboard` Cashier `403` page (`200`/`403`, no `app-*.css`), valid Postman JSON (`11` folders), and `0` broken local doc links.
+
+### Weekly & Monthly Analytics Upgrade (`#reports` & `/api/reports/summary`)
+- **PHP Lint & Vite Build:** Passed `php -l` on `Collection.php`, `DashboardController.php`, `ReportController.php`, `dashboard/index.php`, and `bin/seed.php`; `npm.cmd run build` passed in `156 ms` (`0` warnings, `dashboard-BxayFMdj.css` 27.53 kB).
+- **Historical Seed & Temp DB SQL Verification (`altscollect_sql_verify`):** `php bin/seed.php` seeded `8` closed historical collections (`RC-0009`–`RC-0016`) and skipped cleanly on re-run; `schema.sql` (x2) + `seed.sql` (x2) verified `TEMP_SQL_COLLECTIONS=13 (historical=8)` (`TEMP_DB_CLEANUP=CLEAN`).
+- **Live HTTP & JSON API Verification (`php -S 127.0.0.1:8095 -t public`, `ANALYTICS_VERIFICATION_FAILURES=0`):** Verified `GET /dashboard` (`200`) renders all 4 weekly/monthly KPI cards, 7-day & 6-month charts, and category breakdown; verified `GET /api/reports/summary` (`200`) returns `weekly_analytics` (`count=10, total=51400`), `monthly_analytics` (`6` months, `total=51400`), and exact Coop + Owner split reconciliation.

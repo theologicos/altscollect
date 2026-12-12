@@ -734,15 +734,149 @@ use App\Core\Vite;
                     </div>
                 </section>
 
-                <!-- ============ Reports ============ -->
+                <!-- ============ Reports & Analytics ============ -->
+                <?php
+                $weeklySummary       = $weeklySummary ?? ['start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d'), 'total_count' => 0, 'total_amount' => 0.0, 'daily_average' => 0.0, 'cooperative_share_all' => 0.0, 'owner_share_all' => 0.0];
+                $monthlySummary      = $monthlySummary ?? ['total_count' => 0, 'active_days' => 0, 'total_amount' => 0.0, 'cooperative_share_all' => 0.0, 'owner_share_all' => 0.0];
+                $monthlyTrend        = $monthlyTrend ?? [];
+                $financialCategories = $financialCategories ?? [];
+                $sixMonthTotal       = array_sum(array_map(static fn (array $m): float => (float) ($m['total'] ?? 0.0), $monthlyTrend));
+                ?>
                 <section class="module" id="reports" aria-labelledby="reports-title">
                     <div class="module-head">
                         <div>
-                            <h2 id="reports-title">Reports</h2>
-                            <p class="module-sub">Live database CSV exports for operations and finance.</p>
+                            <h2 id="reports-title">Reports &amp; Analytics</h2>
+                            <p class="module-sub">Weekly &amp; monthly collection analytics, split totals, category breakdown, and live CSV exports.</p>
                         </div>
                     </div>
 
+                    <div class="stat-grid analytics-kpis" aria-label="Weekly and monthly analytics highlights">
+                        <article class="stat stat--green">
+                            <span class="stat-icon" aria-hidden="true"><?= icon('banknote') ?></span>
+                            <p class="stat-label">Weekly collections (7 days)</p>
+                            <p class="stat-value"><?= e(money($weeklySummary['total_amount'])) ?></p>
+                            <p class="stat-meta"><?= (int) $weeklySummary['total_count'] ?> receipt(s) · avg <?= e(money($weeklySummary['daily_average'])) ?>/day</p>
+                        </article>
+                        <article class="stat stat--violet">
+                            <span class="stat-icon" aria-hidden="true"><?= icon('chart') ?></span>
+                            <p class="stat-label">Monthly collections (<?= e(date('M Y')) ?>)</p>
+                            <p class="stat-value"><?= e(money($monthlySummary['total_amount'])) ?></p>
+                            <p class="stat-meta"><?= (int) $monthlySummary['total_count'] ?> receipt(s) across <?= (int) $monthlySummary['active_days'] ?> active day(s)</p>
+                        </article>
+                        <article class="stat stat--amber">
+                            <span class="stat-icon" aria-hidden="true"><?= icon('wallet') ?></span>
+                            <p class="stat-label">Monthly cooperative share</p>
+                            <p class="stat-value"><?= e(money($monthlySummary['cooperative_share_all'])) ?></p>
+                            <p class="stat-meta">From stored creation-time split snapshots</p>
+                        </article>
+                        <article class="stat stat--slate">
+                            <span class="stat-icon" aria-hidden="true"><?= icon('building') ?></span>
+                            <p class="stat-label">Monthly owner remittances</p>
+                            <p class="stat-value"><?= e(money($monthlySummary['owner_share_all'])) ?></p>
+                            <p class="stat-meta">From stored creation-time split snapshots</p>
+                        </article>
+                    </div>
+
+                    <div class="analytics-charts">
+                        <article class="panel analytics-card">
+                            <div class="analytics-card__head">
+                                <div>
+                                    <h3>Weekly collections · Last 7 days</h3>
+                                    <p class="panel-sub"><?= e($weeklySummary['start_date']) ?> to <?= e($weeklySummary['end_date']) ?></p>
+                                </div>
+                                <strong class="analytics-card__total"><?= e(money($weeklySummary['total_amount'])) ?></strong>
+                            </div>
+                            <div class="bars bars--analytics" role="img" aria-label="Weekly collections bar chart for the last 7 days">
+                                <?php foreach ($weeklyTrend as $day): ?>
+                                    <span class="bar<?= $day['highlight'] ? ' bar--today' : '' ?>" style="--h: <?= (int) $day['height'] ?>%" title="<?= e($day['title']) ?>"></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="bars-labels" aria-hidden="true">
+                                <?php foreach ($weeklyTrend as $day): ?>
+                                    <span><?= e($day['day']) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="analytics-card__foot">
+                                <span>Coop share: <strong><?= e(money($weeklySummary['cooperative_share_all'])) ?></strong></span>
+                                <span>Owner share: <strong><?= e(money($weeklySummary['owner_share_all'])) ?></strong></span>
+                            </div>
+                        </article>
+
+                        <article class="panel analytics-card">
+                            <div class="analytics-card__head">
+                                <div>
+                                    <h3>Monthly collections trend · Last 6 months</h3>
+                                    <p class="panel-sub">Stored historical remittance totals</p>
+                                </div>
+                                <strong class="analytics-card__total"><?= e(money($sixMonthTotal)) ?></strong>
+                            </div>
+                            <div class="bars bars--analytics" role="img" aria-label="Monthly collections bar chart for the last 6 months">
+                                <?php foreach ($monthlyTrend as $monthBar): ?>
+                                    <span class="bar<?= $monthBar['highlight'] ? ' bar--today' : '' ?>" style="--h: <?= (int) $monthBar['height'] ?>%" title="<?= e($monthBar['title']) ?>"></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="bars-labels" aria-hidden="true">
+                                <?php foreach ($monthlyTrend as $monthBar): ?>
+                                    <span><?= e($monthBar['label']) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="analytics-card__foot">
+                                <span><?= e(date('F Y')) ?>: <strong><?= (int) $monthlySummary['total_count'] ?> receipt(s)</strong></span>
+                                <span>Month total: <strong><?= e(money($monthlySummary['total_amount'])) ?></strong></span>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="panel panel--flush">
+                        <div class="overview-panel-head">
+                            <div>
+                                <h3>Monthly financial breakdown by category</h3>
+                                <p class="panel-sub">Income and expense subtotals for <?= e(date('F Y')) ?></p>
+                            </div>
+                            <a class="btn btn--ghost btn--sm" href="#financial-records">Manage ledger</a>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th class="td-num">Entries</th>
+                                        <th class="td-num">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php if ($financialCategories === []): ?>
+                                        <tr>
+                                            <td colspan="5">No categorized financial records recorded for <?= e(date('F Y')) ?> yet.</td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php foreach ($financialCategories as $cat): ?>
+                                        <tr>
+                                            <td data-label="Category"><strong><?= e($cat['category']) ?></strong></td>
+                                            <td data-label="Type">
+                                                <span class="type type--<?= $cat['entry_type'] === 'expense' ? 'out' : 'in' ?>">
+                                                    <?= $cat['entry_type'] === 'expense' ? 'Expense' : 'Income' ?>
+                                                </span>
+                                            </td>
+                                            <td data-label="Status">
+                                                <span class="badge badge--plain <?= $cat['status'] === 'Posted' ? 'badge--green' : 'badge--amber' ?>">
+                                                    <?= e($cat['status']) ?>
+                                                </span>
+                                            </td>
+                                            <td class="td-num" data-label="Entries"><?= (int) $cat['entry_count'] ?></td>
+                                            <td class="td-num <?= $cat['entry_type'] === 'expense' ? 'amount-out' : 'amount-in' ?>" data-label="Total">
+                                                <?= e(money((float) $cat['total_amount'])) ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <h3 class="analytics-subhead">CSV data exports</h3>
                     <div class="report-grid">
                         <?php foreach ($reports as $report): ?>
                             <article class="panel report-card">

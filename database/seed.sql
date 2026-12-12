@@ -161,6 +161,56 @@ WHERE @split_id IS NOT NULL
   AND @cashier_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM `collections`);
 
+-- Historical sample collections for Weekly (7-day) & Monthly (6-month) analytics charts
+INSERT IGNORE INTO `collections` (
+    `receipt_number`,
+    `taxi_id`,
+    `driver_id`,
+    `collection_date`,
+    `amount`,
+    `split_setting_id`,
+    `cooperative_percent_snapshot`,
+    `owner_percent_snapshot`,
+    `cooperative_share_amount`,
+    `owner_share_amount`,
+    `status`,
+    `remarks`,
+    `recorded_by`,
+    `closed_at`,
+    `closed_by`
+)
+SELECT
+    v.`receipt_number`,
+    t.`id`,
+    d.`id`,
+    v.`col_date`,
+    v.`amount`,
+    @split_id,
+    60.00,
+    40.00,
+    v.`coop_share`,
+    v.`owner_share`,
+    'Closed',
+    v.`remarks`,
+    @cashier_id,
+    NOW(),
+    @cashier_id
+FROM (
+    SELECT 'RC-HIST-01' AS `receipt_number`, 'TX-02' AS `taxi_number`, 'C. Ortega'  AS `driver_name`, DATE_SUB(CURDATE(), INTERVAL 1 DAY)   AS `col_date`, 8450.00  AS `amount`, 5070.00  AS `coop_share`, 3380.00  AS `owner_share`, 'Prior day settled batch'        AS `remarks`
+    UNION ALL SELECT 'RC-HIST-02', 'TX-01', 'A. Bennett', DATE_SUB(CURDATE(), INTERVAL 2 DAY),   7920.00,  4752.00,  3168.00,  'Weekly route settlement'
+    UNION ALL SELECT 'RC-HIST-03', 'TX-04', 'M. Adeyemi', DATE_SUB(CURDATE(), INTERVAL 3 DAY),   9140.00,  5484.00,  3656.00,  'Weekly route settlement'
+    UNION ALL SELECT 'RC-HIST-04', 'TX-05', 'T. Nguyen',  DATE_SUB(CURDATE(), INTERVAL 4 DAY),   6880.00,  4128.00,  2752.00,  'Weekly route settlement'
+    UNION ALL SELECT 'RC-HIST-05', 'TX-06', 'S. Wallace', DATE_SUB(CURDATE(), INTERVAL 5 DAY),   7510.00,  4506.00,  3004.00,  'Weekly route settlement'
+    UNION ALL SELECT 'RC-HIST-06', 'TX-03', 'D. Kim',     DATE_SUB(CURDATE(), INTERVAL 1 MONTH), 42600.00, 25560.00, 17040.00, 'Prior month summary remittance'
+    UNION ALL SELECT 'RC-HIST-07', 'TX-01', 'A. Bennett', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 38900.00, 23340.00, 15560.00, 'Historical monthly batch'
+    UNION ALL SELECT 'RC-HIST-08', 'TX-02', 'C. Ortega',  DATE_SUB(CURDATE(), INTERVAL 3 MONTH), 35400.00, 21240.00, 14160.00, 'Historical monthly batch'
+) v
+INNER JOIN `taxis` t ON t.`taxi_number` = v.`taxi_number`
+INNER JOIN `drivers` d ON d.`name` = v.`driver_name`
+WHERE @split_id IS NOT NULL
+  AND @cashier_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM `collections` WHERE `collection_date` < CURDATE());
+
 -- =============================================================================
 -- Sample Financial Ledger Records (Phase 5 — Idempotent)
 -- =============================================================================

@@ -348,7 +348,59 @@ class Collection extends Model
     }
 
     /**
-     * @return list<array{day: string, height: int, highlight: bool, title: string}>
+     * Summarize collections across an inclusive YYYY-MM-DD date window using persisted Option A snapshots.
+     *
+     * @return array<string, mixed>
+     */
+    public function summarizeDateRange(string $startDate, string $endDate): array
+    {
+        $sql = "SELECT
+                    COUNT(*) AS total_count,
+                    COALESCE(SUM(CASE WHEN status = 'Closed' THEN 1 ELSE 0 END), 0) AS closed_count,
+                    COALESCE(SUM(CASE WHEN status = 'Open' THEN 1 ELSE 0 END), 0) AS open_count,
+                    COUNT(DISTINCT collection_date) AS active_days,
+                    COALESCE(SUM(amount), 0.00) AS total_amount,
+                    COALESCE(SUM(CASE WHEN status = 'Closed' THEN amount ELSE 0.00 END), 0.00) AS closed_total,
+                    COALESCE(SUM(CASE WHEN status = 'Open' THEN amount ELSE 0.00 END), 0.00) AS outstanding_total,
+                    COALESCE(SUM(cooperative_share_amount), 0.00) AS cooperative_share_all,
+                    COALESCE(SUM(owner_share_amount), 0.00) AS owner_share_all
+                FROM `{$this->table}`
+                WHERE collection_date BETWEEN :start_date AND :end_date";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'start_date' => $startDate,
+            'end_date'   => $endDate,
+        ]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+
+        $startDt  = \DateTimeImmutable::createFromFormat('Y-m-d', $startDate);
+        $endDt    = \DateTimeImmutable::createFromFormat('Y-m-d', $endDate);
+        $spanDays = ($startDt !== false && $endDt !== false && $endDt >= $startDt)
+            ? ((int) $startDt->diff($endDt)->days + 1)
+            : 1;
+
+        $totalAmount = (float) ($row['total_amount'] ?? 0.0);
+
+        return [
+            'start_date'            => $startDate,
+            'end_date'              => $endDate,
+            'span_days'             => $spanDays,
+            'total_count'           => (int) ($row['total_count'] ?? 0),
+            'closed_count'          => (int) ($row['closed_count'] ?? 0),
+            'open_count'            => (int) ($row['open_count'] ?? 0),
+            'active_days'           => (int) ($row['active_days'] ?? 0),
+            'total_amount'          => $totalAmount,
+            'closed_total'          => (float) ($row['closed_total'] ?? 0.0),
+            'outstanding_total'     => (float) ($row['outstanding_total'] ?? 0.0),
+            'cooperative_share_all' => (float) ($row['cooperative_share_all'] ?? 0.0),
+            'owner_share_all'       => (float) ($row['owner_share_all'] ?? 0.0),
+            'daily_average'         => round($totalAmount / $spanDays, 2),
+        ];
+    }
+
+    /**
+     * @return list<array{day: string, date: string, total: float, height: int, highlight: bool, title: string}>
      */
     public function weeklyTrend(int $days = 7): array
     {
@@ -382,13 +434,99 @@ class Collection extends Model
         }
 
         return array_map(static function (array $item) use ($maxVal): array {
-            $pct = $maxVal > 0 ? (int) round(($item['total'] / $maxVal) * 100) : 0;
+            $pct    = $maxVal > 0 ? (int) round(($item['total'] / $maxVal) * 100) : 0;
             $height = $item['total'] > 0 ? max(12, $pct) : 6;
             return [
                 'day'       => $item['day'],
+                'date'      => $item['date'],
+                'total'     => $item['total'],
                 'height'    => $height,
                 'highlight' => $item['highlight'],
                 'title'     => $item['date'] . ' · ' . number_format($item['total'], 2),
+            ];
+        }, $series);
+    }
+
+    /**
+     * Build a multi-month collections & snapshot split trend ending in the current month.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function monthlyTrend(int $months = 6): array
+    {
+        $months = max(1, min(12, $months));
+        $start  = (new \DateTimeImmutable('first day of this month'))->modify('-' . ($months - 1) . ' months');
+
+        $sql = "SELECT
+                    DATE_FORMAT(collection_date, '%Y-%m') AS ym,
+                    COUNT(*) AS cnt,
+                    COALESCE(SUM(amount), 0.00) AS total,
+                    COALESCE(SUM(cooperative_share_amount), 0.00) AS coop_total,
+                    COALESCE(SUM(owner_share_amount), 0.00) AS owner_total
+                FROM `{$this->table}`
+                WHERE collection_date >= :start_date
+                GROUP BY ym
+                ORDER BY ym ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['start_date' => $start->format('Y-m-d')]);
+
+        $byMonth = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $byMonth[(string) $row['ym']] = [
+                'count'             => (int) ($row['cnt'] ?? 0),
+                'total'             => (float) ($row['total'] ?? 0.0),
+                'cooperative_share' => (float) ($row['coop_total'] ?? 0.0),
+                'owner_share'       => (float) ($row['owner_total'] ?? 0.0),
+            ];
+        }
+
+        $series = [];
+        $maxVal = 0.0;
+        for ($i = 0; $i < $months; $i++) {
+            $dt    = $start->modify("+{$i} months");
+            $ymKey = $dt->format('Y-m');
+            $agg   = $byMonth[$ymKey] ?? [
+                'count'             => 0,
+                'total'             => 0.0,
+                'cooperative_share' => 0.0,
+                'owner_share'       => 0.0,
+            ];
+            $maxVal = max($maxVal, $agg['total']);
+
+            $series[] = [
+                'month'             => $ymKey,
+                'label'             => $dt->format('M'),
+                'full_label'        => $dt->format('F Y'),
+                'count'             => $agg['count'],
+                'total'             => $agg['total'],
+                'cooperative_share' => $agg['cooperative_share'],
+                'owner_share'       => $agg['owner_share'],
+                'highlight'         => $i === $months - 1,
+            ];
+        }
+
+        return array_map(static function (array $item) use ($maxVal): array {
+            $pct    = $maxVal > 0 ? (int) round(($item['total'] / $maxVal) * 100) : 0;
+            $height = $item['total'] > 0 ? max(12, $pct) : 6;
+
+            return [
+                'month'             => $item['month'],
+                'label'             => $item['label'],
+                'full_label'        => $item['full_label'],
+                'count'             => $item['count'],
+                'total'             => $item['total'],
+                'cooperative_share' => $item['cooperative_share'],
+                'owner_share'       => $item['owner_share'],
+                'height'            => $height,
+                'highlight'         => $item['highlight'],
+                'title'             => sprintf(
+                    '%s · %s (%d receipt%s)',
+                    $item['label'] . ' ' . substr($item['month'], 0, 4),
+                    number_format($item['total'], 2),
+                    $item['count'],
+                    $item['count'] === 1 ? '' : 's'
+                ),
             ];
         }, $series);
     }

@@ -206,17 +206,17 @@ if ($splits->getActive() === null && $adminId !== null) {
 $cashierUser = $users->findByEmail('cashier@altscollect.local');
 $recorderId  = $cashierUser ? (int) $cashierUser['id'] : $adminId;
 
+$taxiByNum = [];
+foreach ($taxis->findAllWithOwner() as $t) {
+    $taxiByNum[$t['taxi_number']] = $t['id'];
+}
+$driverByName = [];
+foreach ($drivers->findAllOrdered() as $d) {
+    $driverByName[$d['name']] = $d['id'];
+}
+
 $existingCollections = (int) $pdo->query('SELECT COUNT(*) FROM collections')->fetchColumn();
 if ($existingCollections === 0 && $recorderId !== null) {
-    $taxiByNum = [];
-    foreach ($taxis->findAllWithOwner() as $t) {
-        $taxiByNum[$t['taxi_number']] = $t['id'];
-    }
-    $driverByName = [];
-    foreach ($drivers->findAllOrdered() as $d) {
-        $driverByName[$d['name']] = $d['id'];
-    }
-
     $today          = date('Y-m-d');
     $sampleReceipts = [
         ['taxi' => 'TX-01', 'driver' => 'A. Bennett', 'amount' => '2450.00', 'status' => 'Open',   'remarks' => ''],
@@ -241,7 +241,40 @@ if ($existingCollections === 0 && $recorderId !== null) {
         echo "Seeded collection {$created['receipt_number']}: {$item['driver']} ({$item['taxi']}) PHP {$item['amount']} [{$item['status']}]\n";
     }
 } else {
-    echo "Skipped existing collections ({$existingCollections} rows)\n";
+    echo "Skipped existing today collections ({$existingCollections} rows)\n";
+}
+
+$existingHistorical = (int) $pdo->query('SELECT COUNT(*) FROM collections WHERE collection_date < CURDATE()')->fetchColumn();
+if ($existingHistorical === 0 && $recorderId !== null) {
+    $todayDt    = new DateTimeImmutable('today');
+    $histSpec   = [
+        ['offset' => '-1 day',    'taxi' => 'TX-02', 'driver' => 'C. Ortega',  'amount' => '8450.00',  'remarks' => 'Prior day settled batch'],
+        ['offset' => '-2 days',   'taxi' => 'TX-01', 'driver' => 'A. Bennett', 'amount' => '7920.00',  'remarks' => 'Weekly route settlement'],
+        ['offset' => '-3 days',   'taxi' => 'TX-04', 'driver' => 'M. Adeyemi', 'amount' => '9140.00',  'remarks' => 'Weekly route settlement'],
+        ['offset' => '-4 days',   'taxi' => 'TX-05', 'driver' => 'T. Nguyen',  'amount' => '6880.00',  'remarks' => 'Weekly route settlement'],
+        ['offset' => '-5 days',   'taxi' => 'TX-06', 'driver' => 'S. Wallace', 'amount' => '7510.00',  'remarks' => 'Weekly route settlement'],
+        ['offset' => '-1 month',  'taxi' => 'TX-03', 'driver' => 'D. Kim',     'amount' => '42600.00', 'remarks' => 'Prior month summary remittance'],
+        ['offset' => '-2 months', 'taxi' => 'TX-01', 'driver' => 'A. Bennett', 'amount' => '38900.00', 'remarks' => 'Historical monthly batch'],
+        ['offset' => '-3 months', 'taxi' => 'TX-02', 'driver' => 'C. Ortega',  'amount' => '35400.00', 'remarks' => 'Historical monthly batch'],
+    ];
+
+    foreach ($histSpec as $item) {
+        if (!isset($taxiByNum[$item['taxi']], $driverByName[$item['driver']])) {
+            continue;
+        }
+        $histDate = $todayDt->modify($item['offset'])->format('Y-m-d');
+        $created  = $collections->createWithActiveSplit([
+            'taxi_id'         => $taxiByNum[$item['taxi']],
+            'driver_id'       => $driverByName[$item['driver']],
+            'collection_date' => $histDate,
+            'amount'          => $item['amount'],
+            'status'          => 'Closed',
+            'remarks'         => $item['remarks'],
+        ], $recorderId);
+        echo "Seeded historical collection {$created['receipt_number']} ({$histDate}): PHP {$item['amount']} [Closed]\n";
+    }
+} else {
+    echo "Skipped existing historical collections ({$existingHistorical} rows)\n";
 }
 
 $financials       = new FinancialRecord($pdo);

@@ -70,6 +70,12 @@ class DashboardController extends Controller
         $todayCollections = $collections->findAllDetailed($today, null, 20);
         $ownerDaily       = $collections->ownerDailySummary($today);
         $weeklyTrend      = $collections->weeklyTrend(7);
+        $weekStart        = (new \DateTimeImmutable('today'))->modify('-6 days')->format('Y-m-d');
+        $monthStart       = date('Y-m-01');
+        $monthEnd         = date('Y-m-t');
+        $weeklySummary    = $collections->summarizeDateRange($weekStart, $today);
+        $monthlySummary   = $collections->summarizeDateRange($monthStart, $monthEnd);
+        $monthlyTrend     = $collections->monthlyTrend(6);
 
         $splits       = $this->splitModel();
         $activeSplit  = $splits->getActive() ?? [
@@ -167,10 +173,11 @@ class DashboardController extends Controller
         ];
 
         // Live Phase 5 Financial Records & Report Aggregates from MySQL
-        $currentMonth    = date('Y-m');
-        $financialModel  = $this->financialModel();
-        $finMonthSummary = $financialModel->summarizeMonth($currentMonth);
-        $finRows         = $financialModel->findAllDetailed($currentMonth, null, null, 100);
+        $currentMonth        = date('Y-m');
+        $financialModel      = $this->financialModel();
+        $finMonthSummary     = $financialModel->summarizeMonth($currentMonth);
+        $finRows             = $financialModel->findAllDetailed($currentMonth, null, null, 100);
+        $financialCategories = $financialModel->byCategory($currentMonth);
 
         $financeSummary = [
             [
@@ -311,10 +318,14 @@ class DashboardController extends Controller
             'receipts'           => $receipts,
             'receiptCount'       => $receiptCount,
             'totalCollected'     => $totalCollected,
-            'collectionsSummary' => $collectionsSummary,
-            'weeklyTrend'        => $weeklyTrend,
-            'financeSummary'     => $financeSummary,
-            'ledgerEntries'      => $ledgerEntries,
+            'collectionsSummary'  => $collectionsSummary,
+            'weeklyTrend'         => $weeklyTrend,
+            'weeklySummary'       => $weeklySummary,
+            'monthlySummary'      => $monthlySummary,
+            'monthlyTrend'        => $monthlyTrend,
+            'financeSummary'      => $financeSummary,
+            'financialCategories' => $financialCategories,
+            'ledgerEntries'       => $ledgerEntries,
             'reports'            => $reports,
             'alerts'             => $alerts,
             'alertCount'         => $alertCount,

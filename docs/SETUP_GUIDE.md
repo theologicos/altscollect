@@ -170,7 +170,7 @@ All three local development accounts share the same password (**`pass1234`**) fo
 | `taxis` | `6` | `TX-01` through `TX-06` linked to seeded owners |
 | `drivers` | `6` | `A. Bennett`, `C. Ortega`, `D. Kim`, `M. Adeyemi`, `S. Wallace`, `T. Nguyen` |
 | `collection_split_settings` | `1` | Active baseline: `60.00%` Cooperative / `40.00%` Owner |
-| `collections` | `5` | `RC-0001`–`RC-0005` dated today (`3` Open, `2` Closed) with snapshotted split shares |
+| `collections` | `13` | `5` dated today (`RC-0001`–`RC-0005`, `3` Open, `2` Closed) + `8` historical Closed rows (`-1..5d`, `-1..3m`) for weekly/monthly charts |
 | `financial_records` | `6` | Current-month income & expense ledger items (`5` Posted, `1` Pending) |
 
 ### Key Web Routes

@@ -113,7 +113,7 @@ php bin/create-admin.php --name="Fleet Lead" --username=fleetlead --email=lead@a
 
 ### Development Seeder (`bin/seed.php`)
 
-CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idempotently ensures 3 dev user accounts (all password **`pass1234`**), 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, 5 sample today collections, and 6 sample financial ledger records exist (also automatically upgrades `admin@example.com` if it still holds the legacy `002` `'password'` hash; pass `--reset-passwords` to reset all 3 dev passwords back to `pass1234`):
+CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idempotently ensures 3 dev user accounts (all password **`pass1234`**), 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, 13 sample collections (`5` today + `8` historical closed rows for weekly/monthly analytics), and 6 sample financial ledger records exist (also automatically upgrades `admin@example.com` if it still holds the legacy `002` `'password'` hash; pass `--reset-passwords` to reset all 3 dev passwords back to `pass1234`):
 
 | Role | Username | Email | Dev Password |
 | :--- | :--- | :--- | :--- |
@@ -141,4 +141,4 @@ If you prefer importing via **phpMyAdmin** instead of running CLI migrations:
    - Creates the `altscollect` database (`utf8mb4_unicode_ci`) if absent.
    - Creates `migrations`, `users`, `owners`, `taxis`, `drivers`, `collection_split_settings`, `collections`, and `financial_records` matching `001`–`009`.
    - Records `001`–`009` in `migrations` (`INSERT IGNORE`) so later `php bin/migrate.php` runs do not re-execute applied steps.
-3. Optional (local development / XAMPP only): Import [database/seed.sql](../database/seed.sql) second to idempotently insert the 3 local dev accounts, 5 owners, 6 taxis, 6 drivers, `60.00/40.00` split setting, 5 sample collections, and 6 sample financial records.
+3. Optional (local development / XAMPP only): Import [database/seed.sql](../database/seed.sql) second to idempotently insert the 3 local dev accounts, 5 owners, 6 taxis, 6 drivers, `60.00/40.00` split setting, 13 sample collections (`5` today + `8` historical), and 6 sample financial records.
