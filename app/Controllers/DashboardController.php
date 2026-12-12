@@ -6,8 +6,10 @@ use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Roles;
 use App\Core\ValidationException;
+use App\Models\Collection;
 use App\Models\Driver;
 use App\Models\Owner;
+use App\Models\SplitSetting;
 use App\Models\Taxi;
 use App\Models\User;
 
@@ -39,7 +41,9 @@ class DashboardController extends Controller
         private User|\Closure $user,
         private Owner|\Closure $owner,
         private Taxi|\Closure $taxi,
-        private Driver|\Closure $driver
+        private Driver|\Closure $driver,
+        private Collection|\Closure $collection,
+        private SplitSetting|\Closure $splitSetting
     ) {}
 
     /**
@@ -66,10 +70,27 @@ class DashboardController extends Controller
             ? null
             : ['tone' => 'flash--' . $storedFlash['type'], 'text' => $storedFlash['text']];
 
-        // Live Phase 3 Fleet Master Data from MySQL
+        // Live Phase 3 & Phase 4 data from MySQL
+        $today      = date('Y-m-d');
         $taxiRows   = $this->taxiModel()->findAllWithOwner();
         $driverRows = $this->driverModel()->findAllOrdered();
         $ownerRows  = $this->ownerModel()->findAllWithTaxiCount();
+
+        $collections      = $this->collectionModel();
+        $todaySummary     = $collections->summarizeForDate($today);
+        $todayCollections = $collections->findAllDetailed($today, null, 20);
+        $ownerDaily       = $collections->ownerDailySummary($today);
+        $weeklyTrend      = $collections->weeklyTrend(7);
+
+        $splits       = $this->splitModel();
+        $activeSplit  = $splits->getActive() ?? [
+            'cooperative_percent' => '60.00',
+            'owner_percent'       => '40.00',
+            'updated_by_name'     => null,
+            'effective_from'      => null,
+            'notes'               => null,
+        ];
+        $splitHistory = $splits->getHistory(5);
 
         $taxiUnits = array_map(static fn (array $row): array => [
             'id'       => $row['id'],
@@ -86,13 +107,15 @@ class DashboardController extends Controller
         $ownerCount     = count($ownerRows);
         $ownersWithTaxi = count(array_unique(array_column($taxiUnits, 'owner_id')));
 
-        // Overview stat cards ("of" adds the smaller suffix, e.g. "38 of 96 today").
-        // "trend" is 'up', 'down' or '' (no arrow).
+        $totalCollected = $todaySummary['total_amount'];
+        $receiptCount   = $todaySummary['total_count'];
+
+        // Overview stat cards ("of" adds the smaller suffix, e.g. "3 of 5 today").
         $stats = [
-            ['tone' => 'stat--green',  'icon' => 'banknote', 'label' => "Today's collections", 'value' => money(48760.00),       'of' => '',            'trend' => 'up', 'detail' => 'Sample until Phase 4'],
-            ['tone' => 'stat--violet', 'icon' => 'car',      'label' => 'Registered taxis',    'value' => (string) $taxiCount,   'of' => '',            'trend' => '',   'detail' => "across {$ownersWithTaxi} owner(s)"],
-            ['tone' => 'stat--amber',  'icon' => 'users',    'label' => 'Registered drivers',  'value' => (string) $driverCount, 'of' => '',            'trend' => '',   'detail' => 'on file'],
-            ['tone' => 'stat--slate',  'icon' => 'document', 'label' => 'Open collections',    'value' => '38',                  'of' => 'of 96 today', 'trend' => '',   'detail' => 'Sample until Phase 4'],
+            ['tone' => 'stat--green',  'icon' => 'banknote', 'label' => "Today's collections", 'value' => money($totalCollected),                       'of' => '',                              'trend' => '', 'detail' => $todaySummary['closed_count'] . ' closed today'],
+            ['tone' => 'stat--violet', 'icon' => 'car',      'label' => 'Registered taxis',    'value' => (string) $taxiCount,                          'of' => '',                              'trend' => '', 'detail' => "across {$ownersWithTaxi} owner(s)"],
+            ['tone' => 'stat--amber',  'icon' => 'users',    'label' => 'Registered drivers',  'value' => (string) $driverCount,                        'of' => '',                              'trend' => '', 'detail' => 'on file'],
+            ['tone' => 'stat--slate',  'icon' => 'document', 'label' => 'Open collections',    'value' => (string) $todaySummary['open_count'],         'of' => "of {$receiptCount} today",      'trend' => '', 'detail' => money($todaySummary['outstanding_total']) . ' awaiting close'],
         ];
 
         // Sidebar modules. "group" controls the sidebar heading; "count" is optional.
@@ -100,7 +123,7 @@ class DashboardController extends Controller
             ['id' => 'taxi-management',     'label' => 'Taxi Management',     'icon' => 'car',      'count' => (string) $taxiCount,   'group' => 'menu'],
             ['id' => 'driver-management',   'label' => 'Driver Management',   'icon' => 'users',    'count' => (string) $driverCount, 'group' => 'menu'],
             ['id' => 'owners',              'label' => 'Owners',              'icon' => 'building', 'count' => (string) $ownerCount,  'group' => 'menu'],
-            ['id' => 'daily-collections',   'label' => 'Daily Collections',   'icon' => 'banknote', 'count' => '',   'group' => 'menu'],
+            ['id' => 'daily-collections',   'label' => 'Daily Collections',   'icon' => 'banknote', 'count' => (string) $receiptCount,'group' => 'menu'],
             ['id' => 'financial-records',   'label' => 'Financial Records',   'icon' => 'wallet',   'count' => '',   'group' => 'menu'],
             ['id' => 'reports',             'label' => 'Reports',             'icon' => 'document', 'count' => '',   'group' => 'menu'],
             ['id' => 'settings',            'label' => 'Settings',            'icon' => 'gear',     'count' => '',   'group' => 'system'],
@@ -116,48 +139,42 @@ class DashboardController extends Controller
             'applied'          => $row['applied_label'],
         ], $driverRows);
 
-        // open / collected stay 0 until Phase 4 collections table is added.
-        $owners = array_map(static fn (array $row): array => [
-            'id'        => $row['id'],
-            'name'      => $row['name'],
-            'contact'   => $row['contact_number'],
-            'address'   => $row['address'],
-            'taxis'     => $row['taxi_count'],
-            'open'      => 0,
-            'collected' => 0.00,
-        ], $ownerRows);
+        $owners = array_map(static function (array $row) use ($ownerDaily): array {
+            $oid = (int) $row['id'];
+            return [
+                'id'        => $oid,
+                'name'      => $row['name'],
+                'contact'   => $row['contact_number'],
+                'address'   => $row['address'],
+                'taxis'     => $row['taxi_count'],
+                'open'      => $ownerDaily[$oid]['open_count'] ?? 0,
+                'collected' => $ownerDaily[$oid]['collected_today'] ?? 0.00,
+            ];
+        }, $ownerRows);
 
-        // TODO(backend): today's collections — typically the newest N rows,
-        // newest first. Each row is one collections record: taxi (+ its owner),
-        // driver, recorded_by user, amount, remarks, status Open/Closed.
-        $receipts = [
-            ['id' => 'RC-9621', 'time' => '7:42 AM', 'unit' => 'TX-01', 'owner' => 'Rivera Transport', 'driver' => 'A. Bennett', 'recordedBy' => 'Maya Reyes', 'amount' => 425.00, 'remarks' => '',                    'status' => 'Open',   'statusTone' => 'badge--amber'],
-            ['id' => 'RC-9622', 'time' => '8:05 AM', 'unit' => 'TX-02', 'owner' => 'Santos Fleet',     'driver' => 'C. Ortega',  'recordedBy' => 'Grace Tan',  'amount' => 380.00, 'remarks' => '',                    'status' => 'Closed', 'statusTone' => 'badge--green'],
-            ['id' => 'RC-9623', 'time' => '8:21 AM', 'unit' => 'TX-03', 'owner' => 'Delgado Holdings', 'driver' => 'D. Kim',     'recordedBy' => 'Maya Reyes', 'amount' => 512.00, 'remarks' => 'Short 50.00, to follow', 'status' => 'Open',   'statusTone' => 'badge--amber'],
-            ['id' => 'RC-9624', 'time' => '9:02 AM', 'unit' => 'TX-05', 'owner' => 'Rivera Transport', 'driver' => 'T. Nguyen',  'recordedBy' => 'Grace Tan',  'amount' => 347.00, 'remarks' => '',                    'status' => 'Closed', 'statusTone' => 'badge--green'],
-            ['id' => 'RC-9625', 'time' => '9:36 AM', 'unit' => 'TX-01', 'owner' => 'Rivera Transport', 'driver' => 'A. Bennett', 'recordedBy' => 'Maya Reyes', 'amount' => 460.00, 'remarks' => '',                    'status' => 'Open',   'statusTone' => 'badge--amber'],
-        ];
+        $receipts = array_map(static fn (array $row): array => [
+            'id'         => $row['receipt_number'],
+            'time'       => $row['time_label'],
+            'unit'       => $row['taxi_number'],
+            'owner'      => $row['owner_name'],
+            'driver'     => $row['driver_name'],
+            'recordedBy' => $row['recorded_by_name'],
+            'amount'     => (float) $row['amount'],
+            'remarks'    => $row['remarks'],
+            'status'     => $row['status'],
+            'statusTone' => $row['status'] === 'Closed' ? 'badge--green' : 'badge--amber',
+        ], $todayCollections);
 
-        $receiptCount     = 96;        // total receipts issued today
-        $totalCollected   = 48760.00;  // must equal the "Today's collections" stat above
+        $uniqueTaxisRemitted = count(array_unique(array_column($todayCollections, 'taxi_id')));
 
         // type: "money" is formatted as an amount; "count" prints the raw number.
         $collectionsSummary = [
-            ['label' => 'Closed collections',  'value' => 30340.00, 'type' => 'money'],
-            ['label' => 'Open collections',    'value' => 18420.00, 'type' => 'money'],
-            ['label' => 'Records today',       'value' => 96,       'type' => 'count'],
-            ['label' => 'Taxis remitted',      'value' => 6,        'type' => 'count'],
-        ];
-
-        // Last 7 days of collections. "height" is the bar height in percent.
-        $weeklyTrend = [
-            ['day' => 'Sat', 'height' => 46, 'title' => 'Sat · 22,400',            'highlight' => false],
-            ['day' => 'Sun', 'height' => 58, 'title' => 'Sun · 28,300',            'highlight' => false],
-            ['day' => 'Mon', 'height' => 71, 'title' => 'Mon · 34,700',            'highlight' => false],
-            ['day' => 'Tue', 'height' => 63, 'title' => 'Tue · 30,800',            'highlight' => false],
-            ['day' => 'Wed', 'height' => 82, 'title' => 'Wed · 40,100',            'highlight' => false],
-            ['day' => 'Thu', 'height' => 69, 'title' => 'Thu · 33,600',            'highlight' => false],
-            ['day' => 'Fri', 'height' => 88, 'title' => 'Fri (today) · 48,760',    'highlight' => true],
+            ['label' => 'Closed collections',  'value' => $todaySummary['closed_total'],             'type' => 'money'],
+            ['label' => 'Open collections',    'value' => $todaySummary['outstanding_total'],        'type' => 'money'],
+            ['label' => "Coop share ({$activeSplit['cooperative_percent']}%)", 'value' => $todaySummary['cooperative_share_all'], 'type' => 'money'],
+            ['label' => "Owner share ({$activeSplit['owner_percent']}%)",      'value' => $todaySummary['owner_share_all'],       'type' => 'money'],
+            ['label' => 'Records today',       'value' => $receiptCount,                             'type' => 'count'],
+            ['label' => 'Taxis remitted',      'value' => $uniqueTaxisRemitted,                      'type' => 'count'],
         ];
 
         // Month-to-date financial summary.
@@ -243,6 +260,8 @@ class DashboardController extends Controller
             'profile'            => $profile,
             'isAdmin'            => $isAdmin,
             'userCount'          => $userCount,
+            'activeSplit'        => $activeSplit,
+            'splitHistory'       => $splitHistory,
             'roleOptions'        => $roleOptions,
             'preferences'        => $preferences,
             'currencyOptions'    => $currencyOptions,
@@ -285,9 +304,10 @@ class DashboardController extends Controller
             'update_owner'     => 'owners',
             'delete_owner'     => 'owners',
             'new_entry'        => 'financial-records',
-            'save_profile'     => 'settings',
-            'save_preferences' => 'settings',
-            'update_password'  => 'settings',
+            'save_profile'          => 'settings',
+            'save_preferences'      => 'settings',
+            'update_password'       => 'settings',
+            'update_split_settings' => 'settings',
         ];
 
         if (!isset($sectionByAction[$action])) {
@@ -297,18 +317,20 @@ class DashboardController extends Controller
         }
 
         match ($action) {
-            'add_owner'       => $this->handleAddOwner($request),
-            'update_owner'    => $this->handleUpdateOwner($request),
-            'delete_owner'    => $this->handleDeleteOwner($request),
-            'add_taxi'        => $this->handleAddTaxi($request),
-            'update_taxi'     => $this->handleUpdateTaxi($request),
-            'delete_taxi'     => $this->handleDeleteTaxi($request),
-            'add_driver'      => $this->handleAddDriver($request),
-            'update_driver'   => $this->handleUpdateDriver($request),
-            'delete_driver'   => $this->handleDeleteDriver($request),
-            'save_profile'    => $this->handleSaveProfile($request),
-            'update_password' => $this->handleUpdatePassword($request),
-            default           => $this->handlePlaceholder($action, $sectionByAction[$action]),
+            'add_owner'             => $this->handleAddOwner($request),
+            'update_owner'          => $this->handleUpdateOwner($request),
+            'delete_owner'          => $this->handleDeleteOwner($request),
+            'add_taxi'              => $this->handleAddTaxi($request),
+            'update_taxi'           => $this->handleUpdateTaxi($request),
+            'delete_taxi'           => $this->handleDeleteTaxi($request),
+            'add_driver'            => $this->handleAddDriver($request),
+            'update_driver'         => $this->handleUpdateDriver($request),
+            'delete_driver'         => $this->handleDeleteDriver($request),
+            'post_day_close'        => $this->handlePostDayClose($request),
+            'update_split_settings' => $this->handleUpdateSplitSettings($request),
+            'save_profile'          => $this->handleSaveProfile($request),
+            'update_password'       => $this->handleUpdatePassword($request),
+            default                 => $this->handlePlaceholder($action, $sectionByAction[$action]),
         };
     }
 
@@ -550,6 +572,13 @@ class DashboardController extends Controller
             return;
         }
 
+        $linked = $this->collectionModel()->countByTaxiId($id);
+        if ($linked > 0) {
+            flash('error', "Cannot delete taxi '{$taxi['taxi_number']}' while {$linked} collection record(s) reference it.");
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
         $taxis->destroy($id);
         flash('success', "Taxi unit '{$taxi['taxi_number']}' deleted.");
         $this->redirect('/dashboard#taxi-management');
@@ -652,6 +681,13 @@ class DashboardController extends Controller
 
         if ($driver === null) {
             flash('error', 'Driver not found.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $linked = $this->collectionModel()->countByDriverId($id);
+        if ($linked > 0) {
+            flash('error', "Cannot delete driver '{$driver['name']}' while {$linked} collection record(s) reference them.");
             $this->redirect('/dashboard#driver-management');
             return;
         }
@@ -776,6 +812,74 @@ class DashboardController extends Controller
         $this->redirect('/dashboard#settings');
     }
 
+    private function handlePostDayClose(Request $request): void
+    {
+        $authUser = $request->session()->get('user');
+        $closedBy = is_array($authUser) ? (int) ($authUser['id'] ?? 0) : 0;
+        $today    = date('Y-m-d');
+
+        $closed = $this->collectionModel()->closeAllOpenForDate($today, $closedBy);
+        if ($closed === 0) {
+            flash('info', 'There are no open collections left to close for today.');
+        } else {
+            flash('success', "Posted day close: {$closed} open collection(s) finalized for today.");
+        }
+
+        $this->redirect('/dashboard#daily-collections');
+    }
+
+    private function handleUpdateSplitSettings(Request $request): void
+    {
+        if (!$this->isCurrentUserAdmin($request)) {
+            flash('error', 'Only Fleet Administrators may update the cooperative/owner split configuration.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        try {
+            $data = $request->validate([
+                'cooperative_percent' => 'required|numeric',
+                'owner_percent'       => 'required|numeric',
+                'notes'               => 'max:255',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please provide valid split percentages.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $coopStr  = trim((string) $data['cooperative_percent']);
+        $ownerStr = trim((string) $data['owner_percent']);
+
+        if (!preg_match('/^\d{1,3}(\.\d{1,2})?$/', $coopStr) || !preg_match('/^\d{1,3}(\.\d{1,2})?$/', $ownerStr)) {
+            flash('error', 'Percentages must be nonnegative numbers with up to 2 decimal places.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $coopBps  = (int) round((float) $coopStr * 100, 0, PHP_ROUND_HALF_UP);
+        $ownerBps = (int) round((float) $ownerStr * 100, 0, PHP_ROUND_HALF_UP);
+
+        if ($coopBps < 0 || $ownerBps < 0 || ($coopBps + $ownerBps) !== 10000) {
+            flash('error', 'Cooperative percentage and owner percentage must each be >= 0 and total exactly 100.00%.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $authUser = $request->session()->get('user');
+        $adminId  = is_array($authUser) ? (int) ($authUser['id'] ?? 0) : 0;
+
+        $updated = $this->splitModel()->updateActiveSplit(
+            number_format($coopBps / 100, 2, '.', ''),
+            number_format($ownerBps / 100, 2, '.', ''),
+            $adminId,
+            isset($data['notes']) ? (string) $data['notes'] : null
+        );
+
+        flash('success', "Updated active split to {$updated['cooperative_percent']}% cooperative / {$updated['owner_percent']}% owner. Existing collections keep their original snapshots.");
+        $this->redirect('/dashboard#settings');
+    }
+
     private function userModel(): User
     {
         if ($this->user instanceof \Closure) {
@@ -810,5 +914,23 @@ class DashboardController extends Controller
         }
 
         return $this->driver;
+    }
+
+    private function collectionModel(): Collection
+    {
+        if ($this->collection instanceof \Closure) {
+            $this->collection = ($this->collection)();
+        }
+
+        return $this->collection;
+    }
+
+    private function splitModel(): SplitSetting
+    {
+        if ($this->splitSetting instanceof \Closure) {
+            $this->splitSetting = ($this->splitSetting)();
+        }
+
+        return $this->splitSetting;
     }
 }

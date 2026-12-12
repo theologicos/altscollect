@@ -1,39 +1,39 @@
-@import "./team.css";
+@import "./dashboard.css";
 
 /* ==========================================================================
-   users.css — Admin Staff Management shell built on the AltsCollect tokens.
+   users.css — Admin Staff Management layout on the shared Dashboard sidebar.
    ========================================================================== */
 
-.users-main {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 36px 24px 64px;
-    display: grid;
-    gap: 24px;
+.eyebrow {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #4f46e5;
 }
 
 .users-header {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 20px;
+    gap: 16px;
     flex-wrap: wrap;
 }
 
-.users-header__copy h1 {
-    margin: 6px 0 8px;
-    font-family: "Manrope", "DM Sans", sans-serif;
-    font-size: clamp(1.75rem, 2.5vw, 2.25rem);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    color: var(--ink, #111827);
+.users-header__copy h2 {
+    margin: 4px 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--heading, #111827);
 }
 
 .users-header__copy p {
     margin: 0;
-    color: var(--ink-muted, #4b5563);
-    max-width: 620px;
+    color: var(--muted, #64748b);
+    max-width: 640px;
     line-height: 1.5;
+    font-size: 13.5px;
 }
 
 .users-actions {

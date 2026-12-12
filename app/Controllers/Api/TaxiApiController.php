@@ -7,6 +7,7 @@ namespace App\Controllers\Api;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\ValidationException;
+use App\Models\Collection;
 use App\Models\Owner;
 use App\Models\Taxi;
 
@@ -14,7 +15,8 @@ class TaxiApiController extends Controller
 {
     public function __construct(
         private Taxi|\Closure $taxi,
-        private Owner|\Closure $owner
+        private Owner|\Closure $owner,
+        private Collection|\Closure|null $collection = null
     ) {}
 
     public function index(Request $request): void
@@ -231,6 +233,15 @@ class TaxiApiController extends Controller
             return;
         }
 
+        $linkedCollections = $this->collectionModel()?->countByTaxiId($id) ?? 0;
+        if ($linkedCollections > 0) {
+            $this->json([
+                'success' => false,
+                'message' => "Cannot delete taxi unit while {$linkedCollections} collection record(s) reference it.",
+            ], 409);
+            return;
+        }
+
         $taxis->destroy($id);
 
         $this->json([
@@ -258,5 +269,14 @@ class TaxiApiController extends Controller
         }
 
         return $this->owner;
+    }
+
+    private function collectionModel(): ?Collection
+    {
+        if ($this->collection instanceof \Closure) {
+            $this->collection = ($this->collection)();
+        }
+
+        return $this->collection;
     }
 }

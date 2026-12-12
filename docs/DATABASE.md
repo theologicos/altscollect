@@ -22,8 +22,10 @@
 | `004_create_owners_table.php` | Creates `owners` master table (`id`, `name`, `contact_number`, `address`, timestamps, `idx_owners_name`). | Applied |
 | `005_create_taxis_table.php` | Creates `taxis` master table (`id`, unique `taxi_number`, unique `plate_number`, `owner_id` FK → `owners(id)` `ON DELETE RESTRICT`). | Applied |
 | `006_create_drivers_table.php` | Creates `drivers` master table (`id`, `name`, `contact_number`, `address`, `application_date`, timestamps). | Applied |
+| `007_create_collection_split_settings_table.php` | Creates `collection_split_settings` with nonnegative/sum-100 CHECK constraints, `updated_by` FK, and initial `60.00 / 40.00` active baseline row. | Applied |
+| `008_create_collections_table.php` | Creates `collections` with `receipt_number` unique key, `split_setting_id` FK, Option A `cooperative_percent_snapshot` / `owner_percent_snapshot`, exact `cooperative_share_amount` / `owner_share_amount`, `Open`/`Closed` status, and audit user FKs. | Applied |
 
-*(Existing applied migrations `001`–`003` are never modified or re-run.)*
+*(Existing applied migrations `001`–`006` are never modified or re-run.)*
 
 ---
 
@@ -110,13 +112,18 @@ php bin/create-admin.php --name="Fleet Lead" --username=fleetlead --email=lead@a
 
 ### Development Seeder (`bin/seed.php`)
 
-CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idempotently ensures 3 dev user accounts plus 5 sample owners, 6 taxis, and 6 drivers exist:
+CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idempotently ensures 3 dev user accounts, 5 sample owners, 6 taxis, 6 drivers, the default `60.00/40.00` split setting, and 5 sample today collections exist:
 
 | Role | Username | Email | Dev Password |
 | :--- | :--- | :--- | :--- |
 | `fleet_administrator` | `admin` | `admin@example.com` | `password` |
 | `operations_manager` | `opsmanager` | `ops@altscollect.local` | `OpsPass123!` |
 | `cashier` | `cashier01` | `cashier@altscollect.local` | `CashierPass123!` |
+
+### `collection_split_settings` & `collections` (Phase 4)
+
+- **`collection_split_settings`:** Stores versioned percentage configurations (`cooperative_percent`, `owner_percent`, `is_active`, `effective_from`, `updated_by`, `notes`) with `CHECK (cooperative_percent >= 0.00 AND owner_percent >= 0.00)` and `CHECK (cooperative_percent + owner_percent = 100.00)`. Updates run inside a transaction (`is_active = 0` on prior rows, then insert active row).
+- **`collections`:** Stores daily taxi remittance receipts (`receipt_number`, `taxi_id`, `driver_id`, `collection_date`, `amount > 0.00`, `split_setting_id`, `cooperative_percent_snapshot`, `owner_percent_snapshot`, `cooperative_share_amount`, `owner_share_amount`, `status ENUM('Open','Closed')`, `remarks`, `recorded_by`, `closed_at`, `closed_by`). Implements **Option A (Snapshot at Creation)** using integer centavo half-up cooperative share + residual owner share reconciliation.
 
 ---
 
@@ -127,13 +134,12 @@ If you prefer importing via **phpMyAdmin** instead of running CLI migrations:
 1. Open phpMyAdmin (`http://localhost/phpmyadmin`) → **Import** tab.
 2. Import [database/schema.sql](../database/schema.sql) first:
    - Creates the `altscollect` database (`utf8mb4_unicode_ci`) if absent.
-   - Creates `migrations`, `users`, `owners`, `taxis`, and `drivers` matching `001`–`006`.
-   - Records `001`–`006` in `migrations` (`INSERT IGNORE`) so later `php bin/migrate.php` runs do not re-execute applied steps.
-3. Optional (local development / XAMPP only): Import [database/seed.sql](../database/seed.sql) second to idempotently insert the 3 local dev accounts plus the 5 sample owners, 6 taxis, and 6 drivers.
+   - Creates `migrations`, `users`, `owners`, `taxis`, `drivers`, `collection_split_settings`, and `collections` matching `001`–`008`.
+   - Records `001`–`008` in `migrations` (`INSERT IGNORE`) so later `php bin/migrate.php` runs do not re-execute applied steps.
+3. Optional (local development / XAMPP only): Import [database/seed.sql](../database/seed.sql) second to idempotently insert the 3 local dev accounts, 5 owners, 6 taxis, 6 drivers, `60.00/40.00` split setting, and 5 sample collections.
 
 ---
 
-## Planned Tables (Phases 4–5 — Not Yet Migrated)
+## Planned Tables (Phase 5 — Not Yet Migrated)
 
-- **Phase 4 (Cashier & Collections):** `collection_split_settings`, `collections` (with percentage & share snapshots)
 - **Phase 5 (Financial Ledger):** `financial_records`

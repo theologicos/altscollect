@@ -4,7 +4,7 @@ use App\Core\Roles;
 use App\Core\Vite;
 
 /**
- * users/index.php — Fleet Administrator staff user management interface.
+ * users/index.php — Fleet Administrator staff user management on the shared workspace sidebar.
  */
 $staff       = $staff ?? [];
 $counts      = $counts ?? ['total' => 0, 'active' => 0, 'admins' => 0, 'cashiers' => 0];
@@ -14,6 +14,9 @@ $flash       = $flash ?? null;
 $errors      = $errors ?? [];
 $old         = $old ?? [];
 $currentId   = (int) ($currentUser['id'] ?? 0);
+$adminName   = (string) ($currentUser['name'] ?? 'Administrator');
+$adminRole   = (string) ($currentUser['role_label'] ?? Roles::label((string) ($currentUser['role'] ?? Roles::FLEET_ADMIN)));
+$initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -23,183 +26,256 @@ $currentId   = (int) ($currentUser['id'] ?? 0);
     <meta name="theme-color" content="#f3f5fb">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Staff User Management · ALTSCOLLECT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
     <?= Vite::devClient() ?>
     <link rel="stylesheet" href="<?= e(Vite::asset('resources/css/users.css')) ?>">
 </head>
 <body>
-    <a class="skip-link visually-hidden" href="#users-title">Skip to main content</a>
+    <div class="dashboard">
+        <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
-    <header class="site-header">
-        <div class="site-header__inner">
-            <a class="brand" href="/dashboard" aria-label="ALTSCOLLECT home">
-                <span class="brand-mark" aria-hidden="true">A</span>
-                <span class="brand-text">
+        <!-- ============ Shared Sidebar ============ -->
+        <aside class="sidebar" id="dashboard-sidebar" aria-label="Workspace navigation" data-nav-drawer>
+            <div class="sidebar-top">
+                <a class="brand" href="/dashboard#overview" aria-label="ALTSCOLLECT dashboard home">
+                    <span class="brand-mark" aria-hidden="true">A</span>
                     ALTSCOLLECT
-                    <small>Staff &amp; Role Administration</small>
-                </span>
-            </a>
-
-            <button
-                class="menu-toggle"
-                type="button"
-                aria-label="Toggle navigation menu"
-                aria-expanded="false"
-                aria-controls="primary-site-nav"
-                data-menu-toggle
-            >
-                <?= icon('menu', 'menu-toggle__icon menu-toggle__icon--open') ?>
-                <?= icon('close', 'menu-toggle__icon menu-toggle__icon--close') ?>
-                <span>Menu</span>
-            </button>
-
-            <nav class="site-nav" id="primary-site-nav" aria-label="Primary" data-menu-panel>
-                <a class="nav-link" href="/dashboard">Dashboard</a>
-                <a class="nav-link" href="/cashierdashboard">Cashier Desk</a>
-                <a class="nav-link is-active" href="/users" aria-current="page">Staff Users</a>
-                <a class="nav-link" href="/team">Team</a>
-                <form class="nav-logout-form" method="post" action="/logout">
-                    <?= csrf_field() ?>
-                    <button class="nav-link nav-link--cta" type="submit">Sign out</button>
-                </form>
-            </nav>
-        </div>
-    </header>
-
-    <main class="users-main">
-        <div class="users-header">
-            <div class="users-header__copy">
-                <p class="eyebrow">Fleet Administrator Only</p>
-                <h1 id="users-title" tabindex="-1">Staff User Management</h1>
-                <p>
-                    Create, update, and activate or deactivate staff accounts. Public self-registration is disabled for security.
-                </p>
-            </div>
-            <div class="users-actions">
-                <a class="btn-secondary" href="/dashboard">Back to Dashboard</a>
-                <button class="btn-primary" type="button" id="open-create-user">
-                    + Add Staff Member
+                </a>
+                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
+                    <?= icon('close') ?>
                 </button>
             </div>
-        </div>
 
-        <?php if ($flash !== null): ?>
-            <div class="users-flash users-flash--<?= e($flash['type']) ?>" role="status">
-                <?= e($flash['text']) ?>
+            <nav class="nav" aria-label="Workspace modules">
+                <a class="nav-link" href="/dashboard#overview">
+                    <?= icon('grid', 'nav-icon') ?>
+                    Overview
+                </a>
+
+                <p class="nav-label">Menu</p>
+                <a class="nav-link" href="/dashboard#taxi-management">
+                    <?= icon('car', 'nav-icon') ?>
+                    Taxi Management
+                </a>
+                <a class="nav-link" href="/dashboard#driver-management">
+                    <?= icon('users', 'nav-icon') ?>
+                    Driver Management
+                </a>
+                <a class="nav-link" href="/dashboard#owners">
+                    <?= icon('building', 'nav-icon') ?>
+                    Owners
+                </a>
+                <a class="nav-link" href="/dashboard#daily-collections">
+                    <?= icon('banknote', 'nav-icon') ?>
+                    Daily Collections
+                </a>
+                <a class="nav-link" href="/dashboard#financial-records">
+                    <?= icon('wallet', 'nav-icon') ?>
+                    Financial Records
+                </a>
+                <a class="nav-link" href="/dashboard#reports">
+                    <?= icon('document', 'nav-icon') ?>
+                    Reports
+                </a>
+
+                <p class="nav-label">System</p>
+                <a class="nav-link" href="/dashboard#settings">
+                    <?= icon('gear', 'nav-icon') ?>
+                    Settings
+                </a>
+                <a class="nav-link is-active" href="/users" aria-current="page">
+                    <?= icon('users', 'nav-icon') ?>
+                    Staff Users
+                    <span class="nav-count"><?= e((string) $counts['total']) ?></span>
+                </a>
+                <a class="nav-link" href="/cashierdashboard">
+                    <?= icon('banknote', 'nav-icon') ?>
+                    Cashier Desk
+                </a>
+                <a class="nav-link" href="/collections">
+                    <?= icon('document', 'nav-icon') ?>
+                    Collections History
+                </a>
+            </nav>
+
+            <div class="sidebar-user">
+                <span class="avatar" aria-hidden="true"><?= e($initials) ?></span>
+                <span class="user-meta">
+                    <strong><?= e($adminName) ?></strong>
+                    <small><?= e($adminRole) ?></small>
+                </span>
+                <form class="logout-form" method="post" action="/logout">
+                    <?= csrf_field() ?>
+                    <button class="icon-btn icon-btn--light" type="submit" aria-label="Sign out">
+                        <?= icon('logout') ?>
+                    </button>
+                </form>
             </div>
-        <?php endif; ?>
+        </aside>
 
-        <section class="users-kpis" aria-label="Staff summary">
-            <article class="kpi-card">
-                <p class="kpi-card__label">Total Staff</p>
-                <p class="kpi-card__value"><?= e((string) $counts['total']) ?></p>
-                <p class="kpi-card__meta">Provisioned system accounts</p>
-            </article>
-            <article class="kpi-card">
-                <p class="kpi-card__label">Active Accounts</p>
-                <p class="kpi-card__value"><?= e((string) $counts['active']) ?></p>
-                <p class="kpi-card__meta">Permitted to sign in</p>
-            </article>
-            <article class="kpi-card">
-                <p class="kpi-card__label">Admins &amp; Ops Managers</p>
-                <p class="kpi-card__value"><?= e((string) $counts['admins']) ?></p>
-                <p class="kpi-card__meta">Fleet &amp; operations access</p>
-            </article>
-            <article class="kpi-card">
-                <p class="kpi-card__label">Cashiers</p>
-                <p class="kpi-card__value"><?= e((string) $counts['cashiers']) ?></p>
-                <p class="kpi-card__meta">Cashier desk &amp; remittances</p>
-            </article>
-        </section>
+        <!-- ============ Workspace ============ -->
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-leading">
+                    <button
+                        class="icon-btn mobile-menu-btn"
+                        type="button"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false"
+                        aria-controls="dashboard-sidebar"
+                        data-nav-toggle
+                    >
+                        <?= icon('menu') ?>
+                    </button>
+                    <div class="topbar-title">
+                        <h1>Staff User Management</h1>
+                        <p class="topbar-date"><?= e(date('l, F j, Y')) ?></p>
+                    </div>
+                </div>
 
-        <section class="staff-panel" aria-labelledby="staff-directory-title">
-            <div class="staff-panel__head">
-                <h2 id="staff-directory-title">Staff Directory</h2>
-                <p class="staff-panel__hint">Roles determine backend route and API permissions across the system.</p>
-            </div>
-            <div class="table-scroll">
-                <table class="staff-table">
-                    <thead>
-                        <tr>
-                            <th>Staff Member</th>
-                            <th>Email</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Created By</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($staff as $member): ?>
-                            <?php
-                            $isSelf   = (int) $member['id'] === $currentId;
-                            $isActive = (bool) $member['is_active'];
-                            ?>
-                            <tr>
-                                <td>
-                                    <div class="staff-identity">
-                                        <strong>
-                                            <?= e($member['name']) ?>
-                                            <?php if ($isSelf): ?>
-                                                (You)
-                                            <?php endif; ?>
-                                        </strong>
-                                        <span>@<?= e($member['username']) ?></span>
-                                    </div>
-                                </td>
-                                <td><?= e($member['email']) ?></td>
-                                <td>
-                                    <span class="role-badge role-badge--<?= e($member['role']) ?>">
-                                        <?= e($member['role_label']) ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="status-badge status-badge--<?= $isActive ? 'active' : 'inactive' ?>">
-                                        <?= $isActive ? 'Active' : 'Deactivated' ?>
-                                    </span>
-                                </td>
-                                <td><?= e((string) ($member['created_by_name'] ?? 'System / CLI')) ?></td>
-                                <td>
-                                    <div class="row-actions">
-                                        <button
-                                            type="button"
-                                            class="btn-secondary btn-sm js-edit-user"
-                                            data-id="<?= e((string) $member['id']) ?>"
-                                            data-name="<?= e($member['name']) ?>"
-                                            data-username="<?= e($member['username']) ?>"
-                                            data-email="<?= e($member['email']) ?>"
-                                            data-role="<?= e($member['role']) ?>"
-                                        >
-                                            Edit
-                                        </button>
-                                        <form method="post" action="/users/<?= e((string) $member['id']) ?>/status">
-                                            <?= csrf_field() ?>
-                                            <input type="hidden" name="is_active" value="<?= $isActive ? '0' : '1' ?>">
-                                            <?php if ($isActive): ?>
+                <div class="topbar-actions">
+                    <a class="btn btn--ghost" href="/dashboard">Back to Dashboard</a>
+                    <button class="btn btn--primary" type="button" id="open-create-user">
+                        <?= icon('plus') ?>
+                        Add Staff Member
+                    </button>
+                </div>
+            </header>
+
+            <nav class="mobile-quick-nav" aria-label="Quick navigation">
+                <a class="quick-pill" href="/dashboard">Dashboard</a>
+                <a class="quick-pill is-active" href="/users" aria-current="page">Staff Users</a>
+                <a class="quick-pill" href="/cashierdashboard">Cashier Desk</a>
+                <a class="quick-pill" href="/collections">Collections History</a>
+            </nav>
+
+            <main class="content">
+                <?php if ($flash !== null): ?>
+                    <div class="flash flash--<?= e($flash['type']) ?>" role="status">
+                        <?= e($flash['text']) ?>
+                    </div>
+                <?php endif; ?>
+
+                <div class="users-header">
+                    <div class="users-header__copy">
+                        <p class="eyebrow">Fleet Administrator Only</p>
+                        <h2>System Staff Directory</h2>
+                        <p>
+                            Create, update, and activate or deactivate staff accounts. Public self-registration is disabled for security.
+                        </p>
+                    </div>
+                </div>
+
+                <section class="users-kpis" aria-label="Staff summary">
+                    <article class="kpi-card">
+                        <p class="kpi-card__label">Total Staff</p>
+                        <p class="kpi-card__value"><?= e((string) $counts['total']) ?></p>
+                        <p class="kpi-card__meta">Provisioned system accounts</p>
+                    </article>
+                    <article class="kpi-card">
+                        <p class="kpi-card__label">Active Accounts</p>
+                        <p class="kpi-card__value"><?= e((string) $counts['active']) ?></p>
+                        <p class="kpi-card__meta">Permitted to sign in</p>
+                    </article>
+                    <article class="kpi-card">
+                        <p class="kpi-card__label">Admins &amp; Ops Managers</p>
+                        <p class="kpi-card__value"><?= e((string) $counts['admins']) ?></p>
+                        <p class="kpi-card__meta">Fleet &amp; operations access</p>
+                    </article>
+                    <article class="kpi-card">
+                        <p class="kpi-card__label">Cashiers</p>
+                        <p class="kpi-card__value"><?= e((string) $counts['cashiers']) ?></p>
+                        <p class="kpi-card__meta">Cashier desk &amp; remittances</p>
+                    </article>
+                </section>
+
+                <section class="staff-panel" aria-labelledby="staff-directory-title">
+                    <div class="staff-panel__head">
+                        <h2 id="staff-directory-title">Staff Directory</h2>
+                        <p class="staff-panel__hint">Roles determine backend route and API permissions across the system.</p>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="staff-table">
+                            <thead>
+                                <tr>
+                                    <th>Staff Member</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Created By</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($staff as $member): ?>
+                                    <?php
+                                    $isSelf   = (int) $member['id'] === $currentId;
+                                    $isActive = (bool) $member['is_active'];
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <div class="staff-identity">
+                                                <strong>
+                                                    <?= e($member['name']) ?>
+                                                    <?php if ($isSelf): ?>
+                                                        (You)
+                                                    <?php endif; ?>
+                                                </strong>
+                                                <span>@<?= e($member['username']) ?></span>
+                                            </div>
+                                        </td>
+                                        <td><?= e($member['email']) ?></td>
+                                        <td>
+                                            <span class="role-badge role-badge--<?= e($member['role']) ?>">
+                                                <?= e($member['role_label']) ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="status-badge status-badge--<?= $isActive ? 'active' : 'inactive' ?>">
+                                                <?= $isActive ? 'Active' : 'Deactivated' ?>
+                                            </span>
+                                        </td>
+                                        <td><?= e((string) ($member['created_by_name'] ?? 'System / CLI')) ?></td>
+                                        <td>
+                                            <div class="row-actions">
                                                 <button
-                                                    type="submit"
-                                                    class="btn-danger-outline"
-                                                    <?= $isSelf ? 'disabled title="You cannot deactivate your own active session"' : '' ?>
+                                                    type="button"
+                                                    class="btn-secondary btn-sm js-edit-user"
+                                                    data-id="<?= e((string) $member['id']) ?>"
+                                                    data-name="<?= e($member['name']) ?>"
+                                                    data-username="<?= e($member['username']) ?>"
+                                                    data-email="<?= e($member['email']) ?>"
+                                                    data-role="<?= e($member['role']) ?>"
                                                 >
-                                                    Deactivate
+                                                    Edit
                                                 </button>
-                                            <?php else: ?>
-                                                <button type="submit" class="btn-success-outline">
-                                                    Activate
-                                                </button>
-                                            <?php endif; ?>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    </main>
+                                                <form method="post" action="/users/<?= e((string) $member['id']) ?>/status">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="is_active" value="<?= $isActive ? '0' : '1' ?>">
+                                                    <?php if ($isActive): ?>
+                                                        <button
+                                                            type="submit"
+                                                            class="btn-danger-outline"
+                                                            <?= $isSelf ? 'disabled title="You cannot deactivate your own active session"' : '' ?>
+                                                        >
+                                                            Deactivate
+                                                        </button>
+                                                    <?php else: ?>
+                                                        <button type="submit" class="btn-success-outline">
+                                                            Activate
+                                                        </button>
+                                                    <?php endif; ?>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
 
     <!-- Create Staff Modal -->
     <dialog class="staff-dialog" id="create-user-dialog" aria-labelledby="create-user-title">

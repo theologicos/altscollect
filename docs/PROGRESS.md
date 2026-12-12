@@ -82,6 +82,13 @@
 - **Live Dashboard Wiring:** Replaced sample fleet arrays in `DashboardController` with live MySQL queries, added Create/Edit `<dialog>` modals and Admin-only Delete actions in `dashboard/index.php`, added Vite-bundled `resources/js/dashboard.js` and modal CSS in `dashboard.css`.
 - **Documentation & Postman:** Updated `docs/DATABASE.md`, `docs/API.md`, `README.md`, and added `05 - Owners CRUD`, `06 - Taxis CRUD`, and `07 - Drivers CRUD` to `docs/postman/AltsCollect.postman_collection.json`.
 
-## 6. Next Steps — Phase 4
+## 6. Part A & Phase 4 — Unified Sidebar, Split Settings & Cashier Collections (Completed)
 
-- Implement **Cashier Desk, Daily Collections & Configurable Split Settings** (`collection_split_settings`, `collections` with **Option A: Snapshot at Creation**, transactional calculation using integer centavo arithmetic, Cashier Desk & Collections History wiring, Print Receipts modal, and Postman financial tests).
+- **Unified Role-Aware Sidebar Navigation:** Converted `/users` (`resources/views/users/index.php` + `users.css`) onto the shared `.dashboard` sidebar shell, added `Collections History` to `/dashboard`, and updated `CashierController`, `cashierdashboard.php`, and `collections.php` with role-aware sidebar links (`Fleet Dashboard`, `Cashier Desk`, `Collections History`, `Staff Users` as permitted) and live user initials/role labels.
+- **Migrations & SQL Sync:** Added `007_create_collection_split_settings_table.php` and `008_create_collections_table.php`; synced `database/schema.sql`, `database/seed.sql`, and `bin/seed.php` (`60.00/40.00` split + 5 sample today collections).
+- **Models & Financial Integrity:** Created `SplitSetting` (integer centavo math + transactional rate history) and `Collection` (**Option A: Snapshot at Creation**, sequential `RC-XXXX` receipts, live aggregates, weekly trend, FK delete guards in `TaxiApiController`/`DriverApiController`/`DashboardController`).
+- **APIs & UI:** Created `SplitSettingApiController`, `CollectionApiController`, live `CashierController` (`store`, `close`), live `DashboardController` (`post_day_close`, `update_split_settings`), Vite-bundled `resources/js/cashier.js` (split preview + printable Official Receipt `<dialog>`), and Dashboard Settings Split card.
+
+## 7. Next Steps — Phase 5
+
+- Implement **Financial Records, Live Ledger & Reports/Exports** (`financial_records` migration, PDO model, CRUD/reporting APIs, CSV exports, and remaining Dashboard KPIs/charts).

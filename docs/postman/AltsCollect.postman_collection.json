@@ -734,6 +734,115 @@
           }
         }
       ]
+    },
+    {
+      "name": "08 - Split Settings (Admin Only Write)",
+      "item": [
+        {
+          "name": "Get Active Split & History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/settings/split"
+          }
+        },
+        {
+          "name": "Reject Split Not Totaling 100% (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid split sum rejected 422', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cooperative_percent\": 60.00,\n  \"owner_percent\": 50.00,\n  \"notes\": \"Invalid sum test\"\n}"
+            },
+            "url": "{{base_url}}/api/settings/split"
+          }
+        },
+        {
+          "name": "Update Split to 50/50 (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cooperative_percent\": 50.00,\n  \"owner_percent\": 50.00,\n  \"notes\": \"Postman temporary split update\"\n}"
+            },
+            "url": "{{base_url}}/api/settings/split"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Collections & Historical Integrity",
+      "item": [
+        {
+          "name": "List Collections (GET /api/collections)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/collections"
+          }
+        },
+        {
+          "name": "Record Collection (201 — Centavo Rounding 100.01)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var j = pm.response.json();",
+                  "pm.environment.set('created_collection_id', j.data.collection.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxi_id\": 1,\n  \"driver_id\": 1,\n  \"amount\": 100.01,\n  \"collection_date\": \"2026-12-12\",\n  \"status\": \"Open\",\n  \"remarks\": \"Postman Option A test\"\n}"
+            },
+            "url": "{{base_url}}/api/collections"
+          }
+        },
+        {
+          "name": "Close Collection Preserving Snapshot (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "url": "{{base_url}}/api/collections/{{created_collection_id}}/close"
+          }
+        }
+      ]
     }
   ]
 }

@@ -27,6 +27,12 @@
 | `GET /api/owners*`, `/api/taxis*`, `/api/drivers*` | `401` | Allow | Allow | Allow |
 | `POST` / `PUT` `/api/{owners,taxis,drivers}` | `401` | `403` | Allow | Allow |
 | `DELETE /api/{owners,taxis,drivers}/{id}` | `401` | `403` | `403` | Allow |
+| `GET /api/settings/split` | `401` | Allow | Allow | Allow |
+| `PUT /api/settings/split` | `401` | `403` | `403` | Allow |
+| `GET /api/collections`, `/api/collections/{id}` | `401` | Allow | Allow | Allow |
+| `POST /api/collections`, `POST /cashier/collections` | `401` | Allow | `403` | Allow |
+| `PATCH /api/collections/{id}/close`, `POST /cashier/collections/{id}/close` | `401` | Allow | Allow | Allow |
+| `POST /api/collections/day-close` | `401` | `403` | Allow | Allow |
 
 ---
 
@@ -159,4 +165,21 @@ All endpoints require `AuthMiddleware`. Read endpoints (`GET`) allow all 3 staff
 - `GET /api/drivers/{id}` — Retrieve single driver (`400` / `404`).
 - `POST /api/drivers` — Body: `{"name": "...", "contact_number": "...", "address": "...", "application_date": "YYYY-MM-DD"}`. Enforces strict `YYYY-MM-DD` date validation (`422`) and uniqueness of `(name, contact_number)` (`409`). Returns `201 Created`.
 - `PUT /api/drivers/{id}` — Updates driver (`200`, `400`, `404`, `409`, `422`).
-- `DELETE /api/drivers/{id}` — Deletes driver (`200`, `400`, `403`, `404`).
+- `DELETE /api/drivers/{id}` — Deletes driver (`200`, `400`, `403`, `404`, or `409` if referenced by historical collections).
+
+---
+
+## Configurable Split Settings & Collections APIs (Phase 4)
+
+### Split Configuration (`/api/settings/split`)
+
+- `GET /api/settings/split` (`Roles::ALL`) — Returns `data.active` and `data.history` (audit log).
+- `PUT /api/settings/split` (`[Roles::FLEET_ADMIN]`, `CsrfMiddleware`) — Body: `{"cooperative_percent": 55.00, "owner_percent": 45.00, "notes": "..."}`. Validates both values are nonnegative, max 2 decimals, and sum to `100.00` (`422` otherwise). Runs inside a database transaction; **Option A** guarantees previously recorded collections preserve their creation-time snapshots.
+
+### Daily Collections (`/api/collections`)
+
+- `GET /api/collections` (`Roles::ALL`, optional `?date=YYYY-MM-DD`, `?status=Open|Closed`) — Returns `collections`, aggregated `summary`, and `active_split`.
+- `GET /api/collections/{id}` (`Roles::ALL`) — Returns single collection receipt with full snapshot & share fields (`400` / `404`).
+- `POST /api/collections` (`[Roles::FLEET_ADMIN, Roles::CASHIER]`, `CsrfMiddleware`) — Body: `{"taxi_id": 1, "driver_id": 1, "amount": 100.01, "collection_date": "2026-12-12", "status": "Open", "remarks": "..."}`. Derives `recorded_by` from session, locks active split row inside transaction, computes exact integer centavo shares (`cooperative_share_amount + owner_share_amount === amount`), assigns sequential `RC-XXXX` receipt (`201 Created`).
+- `PATCH /api/collections/{id}/close` (`Roles::ALL`, `CsrfMiddleware`) — Finalizes an `Open` collection (`200 OK`, preserves creation-time snapshot amounts) or returns `409 Conflict` if already `Closed`.
+- `POST /api/collections/day-close` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`, `CsrfMiddleware`) — Body: `{"date": "2026-12-12"}` (defaults to today); closes all `Open` records for that date transactionally and returns `closed_count`.

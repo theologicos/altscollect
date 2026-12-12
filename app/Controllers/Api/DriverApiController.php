@@ -7,11 +7,15 @@ namespace App\Controllers\Api;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\ValidationException;
+use App\Models\Collection;
 use App\Models\Driver;
 
 class DriverApiController extends Controller
 {
-    public function __construct(private Driver|\Closure $driver) {}
+    public function __construct(
+        private Driver|\Closure $driver,
+        private Collection|\Closure|null $collection = null
+    ) {}
 
     public function index(Request $request): void
     {
@@ -205,6 +209,15 @@ class DriverApiController extends Controller
             return;
         }
 
+        $linkedCollections = $this->collectionModel()?->countByDriverId($id) ?? 0;
+        if ($linkedCollections > 0) {
+            $this->json([
+                'success' => false,
+                'message' => "Cannot delete driver while {$linkedCollections} collection record(s) reference them.",
+            ], 409);
+            return;
+        }
+
         $drivers->destroy($id);
 
         $this->json([
@@ -229,5 +242,14 @@ class DriverApiController extends Controller
         }
 
         return $this->driver;
+    }
+
+    private function collectionModel(): ?Collection
+    {
+        if ($this->collection instanceof \Closure) {
+            $this->collection = ($this->collection)();
+        }
+
+        return $this->collection;
     }
 }

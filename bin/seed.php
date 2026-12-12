@@ -13,8 +13,10 @@ require_once BOOTSTRAP_PATH . '/autoload.php';
 
 use App\Core\Database;
 use App\Core\Roles;
+use App\Models\Collection;
 use App\Models\Driver;
 use App\Models\Owner;
+use App\Models\SplitSetting;
 use App\Models\Taxi;
 use App\Models\User;
 
@@ -169,6 +171,57 @@ foreach ($seedDrivers as $row) {
         exit(1);
     }
     echo "Seeded driver: {$created['name']}\n";
+}
+
+$splits      = new SplitSetting($pdo);
+$collections = new Collection($pdo);
+
+if ($splits->getActive() === null && $adminId !== null) {
+    $splits->updateActiveSplit('60.00', '40.00', $adminId, 'Initial default cooperative/owner split');
+    echo "Seeded default split setting: 60.00% cooperative / 40.00% owner\n";
+} else {
+    echo "Skipped existing split setting\n";
+}
+
+$cashierUser = $users->findByEmail('cashier@altscollect.local');
+$recorderId  = $cashierUser ? (int) $cashierUser['id'] : $adminId;
+
+$existingCollections = (int) $pdo->query('SELECT COUNT(*) FROM collections')->fetchColumn();
+if ($existingCollections === 0 && $recorderId !== null) {
+    $taxiByNum = [];
+    foreach ($taxis->findAllWithOwner() as $t) {
+        $taxiByNum[$t['taxi_number']] = $t['id'];
+    }
+    $driverByName = [];
+    foreach ($drivers->findAllOrdered() as $d) {
+        $driverByName[$d['name']] = $d['id'];
+    }
+
+    $today          = date('Y-m-d');
+    $sampleReceipts = [
+        ['taxi' => 'TX-01', 'driver' => 'A. Bennett', 'amount' => '2450.00', 'status' => 'Open',   'remarks' => ''],
+        ['taxi' => 'TX-03', 'driver' => 'D. Kim',     'amount' => '1980.00', 'status' => 'Closed', 'remarks' => ''],
+        ['taxi' => 'TX-06', 'driver' => 'S. Wallace', 'amount' => '2210.00', 'status' => 'Open',   'remarks' => 'Partial — balance tomorrow'],
+        ['taxi' => 'TX-02', 'driver' => 'C. Ortega',  'amount' => '3120.00', 'status' => 'Closed', 'remarks' => ''],
+        ['taxi' => 'TX-05', 'driver' => 'T. Nguyen',  'amount' => '1740.00', 'status' => 'Open',   'remarks' => ''],
+    ];
+
+    foreach ($sampleReceipts as $item) {
+        if (!isset($taxiByNum[$item['taxi']], $driverByName[$item['driver']])) {
+            continue;
+        }
+        $created = $collections->createWithActiveSplit([
+            'taxi_id'         => $taxiByNum[$item['taxi']],
+            'driver_id'       => $driverByName[$item['driver']],
+            'collection_date' => $today,
+            'amount'          => $item['amount'],
+            'status'          => $item['status'],
+            'remarks'         => $item['remarks'],
+        ], $recorderId);
+        echo "Seeded collection {$created['receipt_number']}: {$item['driver']} ({$item['taxi']}) PHP {$item['amount']} [{$item['status']}]\n";
+    }
+} else {
+    echo "Skipped existing collections ({$existingCollections} rows)\n";
 }
 
 echo "Development seed complete.\n";

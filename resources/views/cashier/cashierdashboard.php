@@ -2,6 +2,12 @@
 
 use App\Core\Vite;
 
+$flash       = $flash ?? null;
+$profile     = $profile ?? ['name' => 'Cashier', 'role_label' => 'Cashier', 'initials' => 'CS'];
+$navFlags    = $navFlags ?? ['isAdmin' => false, 'canAccessDashboard' => false, 'canAccessCashier' => true];
+$activeSplit = $activeSplit ?? ['cooperative_percent' => '60.00', 'owner_percent' => '40.00'];
+$openCount   = (int) ($summary['openCount'] ?? 0);
+$closedCount = (int) ($summary['closedCount'] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,17 +21,13 @@ use App\Core\Vite;
     <link rel="stylesheet" href="<?= e(Vite::asset('resources/css/cashier.css')) ?>">
 </head>
 <body>
-    <?php
-    $openCount = count(array_filter($collections, fn (array $collection) => $collection['status'] === 'Open'));
-    $closedCount = count($collections) - $openCount;
-    ?>
     <div class="dashboard">
         <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
         <!-- Sidebar -->
         <aside class="sidebar" id="cashier-sidebar" aria-label="Cashier navigation" data-nav-drawer>
             <div class="sidebar-top">
-                <a class="brand" href="/cashierdashboard" aria-label="ALTSCOLLECT cashier home">
+                <a class="brand" href="<?= !empty($navFlags['canAccessDashboard']) ? '/dashboard' : '/cashierdashboard' ?>" aria-label="ALTSCOLLECT home">
                     <span class="brand-mark" aria-hidden="true">A</span>
                     <span class="brand-text">
                         ALTSCOLLECT
@@ -37,22 +39,39 @@ use App\Core\Vite;
                 </button>
             </div>
 
-            <nav class="nav" aria-label="Cashier modules">
+            <nav class="nav" aria-label="Workspace navigation">
+                <?php if (!empty($navFlags['canAccessDashboard'])): ?>
+                    <p class="nav-label">Fleet Workspace</p>
+                    <a class="nav-link" href="/dashboard">
+                        <?= icon('grid', 'nav-icon') ?>
+                        Fleet Dashboard
+                    </a>
+                <?php endif; ?>
+
+                <p class="nav-label">Cashier Modules</p>
                 <a class="nav-link is-active" href="/cashierdashboard" aria-current="page">
-                    <?= icon('grid', 'nav-icon') ?>
-                    Overview
+                    <?= icon('banknote', 'nav-icon') ?>
+                    Cashier Desk
                 </a>
                 <a class="nav-link" href="/collections">
-                    <?= icon('banknote', 'nav-icon') ?>
-                    Collections history
+                    <?= icon('document', 'nav-icon') ?>
+                    Collections History
                 </a>
+
+                <?php if (!empty($navFlags['isAdmin'])): ?>
+                    <p class="nav-label">Administration</p>
+                    <a class="nav-link" href="/users">
+                        <?= icon('users', 'nav-icon') ?>
+                        Staff Users
+                    </a>
+                <?php endif; ?>
             </nav>
 
             <div class="sidebar-user">
-                <span class="avatar" aria-hidden="true">C</span>
+                <span class="avatar" aria-hidden="true"><?= e($profile['initials']) ?></span>
                 <span class="user-meta">
                     <strong><?= e($profile['name']) ?></strong>
-                    <small><?= e($profile['role']) ?></small>
+                    <small><?= e($profile['role_label']) ?></small>
                 </span>
                 <form class="logout-form" method="post" action="/logout">
                     <?= csrf_field() ?>
@@ -63,7 +82,7 @@ use App\Core\Vite;
             </div>
         </aside>
         <!-- /Sidebar -->
-  
+
         <div class="workspace">
             <header class="topbar">
                 <div class="topbar-leading">
@@ -83,7 +102,7 @@ use App\Core\Vite;
                     </div>
                 </div>
                 <div class="topbar-actions">
-                    <span class="period-label">Today</span>
+                    <span class="period-label">Active split: <?= e($activeSplit['cooperative_percent']) ?>% / <?= e($activeSplit['owner_percent']) ?>%</span>
                     <button class="icon-btn notification" type="button" aria-label="Notifications">
                         <?= icon('bell') ?>
                         <span class="ping" aria-hidden="true"></span>
@@ -91,13 +110,22 @@ use App\Core\Vite;
                 </div>
             </header>
 
-            <nav class="mobile-quick-nav" aria-label="Quick cashier navigation">
-                <a class="quick-pill is-active" href="/cashierdashboard" aria-current="page">Overview</a>
-                <a class="quick-pill" href="/collections">Collections history</a>
-                <a class="quick-pill" href="#pending-payments">Receipts</a>
+            <nav class="mobile-quick-nav" aria-label="Quick navigation">
+                <?php if (!empty($navFlags['canAccessDashboard'])): ?>
+                    <a class="quick-pill" href="/dashboard">Dashboard</a>
+                <?php endif; ?>
+                <a class="quick-pill is-active" href="/cashierdashboard" aria-current="page">Cashier Desk</a>
+                <a class="quick-pill" href="/collections">Collections History</a>
+                <?php if (!empty($navFlags['isAdmin'])): ?>
+                    <a class="quick-pill" href="/users">Staff Users</a>
+                <?php endif; ?>
             </nav>
 
             <main class="content" id="overview">
+                <?php if ($flash !== null): ?>
+                    <div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e($flash['text']) ?></div>
+                <?php endif; ?>
+
                 <section class="welcome" aria-labelledby="welcome-title">
                     <div>
                         <p class="eyebrow">Cashier dashboard</p>
@@ -130,7 +158,7 @@ use App\Core\Vite;
                             <span class="stat-icon" aria-hidden="true"><?= icon('wallet') ?></span>
                         </div>
                         <p class="stat-value" id="stat-coop"><?= e(money($summary['cooperativeShare'])) ?></p>
-                        <p class="stat-note">60% of settled collections</p>
+                        <p class="stat-note">Active rate: <?= e($activeSplit['cooperative_percent']) ?>% (snapshot-preserved)</p>
                     </article>
                     <article class="stat-card">
                         <div class="stat-top">
@@ -138,7 +166,7 @@ use App\Core\Vite;
                             <span class="stat-icon" aria-hidden="true"><?= icon('users') ?></span>
                         </div>
                         <p class="stat-value" id="stat-owner"><?= e(money($summary['ownerShare'])) ?></p>
-                        <p class="stat-note">40% released to owners</p>
+                        <p class="stat-note">Active rate: <?= e($activeSplit['owner_percent']) ?>% (snapshot-preserved)</p>
                     </article>
                 </section>
 
@@ -147,7 +175,7 @@ use App\Core\Vite;
                         <div>
                             <p class="eyebrow">Ledger</p>
                             <h3 id="pending-payments-title">Driver remittances</h3>
-                            <p>Each row links a driver and taxi to its owner.</p>
+                            <p>Each recorded row locks in its split percentage snapshot and exact centavo shares.</p>
                         </div>
                         <button class="btn btn--primary" type="button" id="add-payment-button">
                             <?= icon('plus') ?>
@@ -158,6 +186,7 @@ use App\Core\Vite;
                         <table class="table--payments">
                             <thead>
                                 <tr>
+                                    <th scope="col">Receipt</th>
                                     <th scope="col">Driver</th>
                                     <th scope="col">Taxi unit</th>
                                     <th scope="col">Owner</th>
@@ -165,30 +194,48 @@ use App\Core\Vite;
                                     <th scope="col">Status</th>
                                     <th scope="col">Date</th>
                                     <th scope="col">Remarks</th>
+                                    <th scope="col">Action</th>
                                 </tr>
                             </thead>
                             <tbody id="payment-rows">
+                                <?php if ($collections === []): ?>
+                                    <tr>
+                                        <td colspan="9">No collections recorded for today yet. Click "Add payment" to record one.</td>
+                                    </tr>
+                                <?php endif; ?>
                                 <?php foreach ($collections as $collection): ?>
-                                    <tr data-amount="<?= e((string) $collection['amount']) ?>" data-status="<?= e($collection['status']) ?>">
-                                        <td data-label="Driver"><strong><?= e($collection['driver']) ?></strong></td>
-                                        <td data-label="Taxi unit"><span class="mono"><?= e($collection['unit']) ?></span></td>
-                                        <td data-label="Owner"><?= e($collection['owner']) ?></td>
-                                        <td class="td-num" data-label="Amount"><?= e(money($collection['amount'])) ?></td>
+                                    <tr>
+                                        <td data-label="Receipt"><strong class="mono"><?= e($collection['receipt_number']) ?></strong></td>
+                                        <td data-label="Driver"><strong><?= e($collection['driver_name']) ?></strong></td>
+                                        <td data-label="Taxi unit"><span class="mono"><?= e($collection['taxi_number']) ?></span></td>
+                                        <td data-label="Owner"><?= e($collection['owner_name']) ?></td>
+                                        <td class="td-num" data-label="Amount"><?= e(money((float) $collection['amount'])) ?></td>
                                         <td data-label="Status">
                                             <span class="<?= $collection['status'] === 'Closed' ? 'payment-status-paid' : 'payment-status-pending' ?>">
                                                 <?= e($collection['status']) ?>
                                             </span>
                                         </td>
-                                        <td data-label="Date"><?= e($collection['date']) ?></td>
+                                        <td data-label="Date"><?= e($collection['date_label']) ?></td>
                                         <td data-label="Remarks"><?= $collection['remarks'] !== '' ? e($collection['remarks']) : '—' ?></td>
+                                        <td data-label="Action">
+                                            <?php if ($collection['status'] === 'Open'): ?>
+                                                <form class="inline-action-form" method="post" action="/cashier/collections/<?= (int) $collection['id'] ?>/close">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="return_to" value="/cashierdashboard">
+                                                    <button class="btn--sm" type="submit">Close</button>
+                                                </form>
+                                            <?php else: ?>
+                                                <span>Finalized</span>
+                                            <?php endif; ?>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="3" id="payment-summary">Showing <?= count($collections) ?> collections · <?= $openCount ?> open</td>
+                                    <td colspan="4" id="payment-summary">Showing <?= count($collections) ?> collections today · <?= $openCount ?> open</td>
                                     <td class="td-num"><strong id="payment-outstanding"><?= e(money($summary['outstanding'])) ?></strong></td>
-                                    <td colspan="3">Total outstanding</td>
+                                    <td colspan="4">Total outstanding</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -199,7 +246,8 @@ use App\Core\Vite;
     </div>
 
     <dialog class="payment-dialog" id="payment-dialog" aria-labelledby="payment-dialog-title">
-        <form id="payment-form">
+        <form id="payment-form" method="post" action="/cashier/collections">
+            <?= csrf_field() ?>
             <div class="payment-dialog__heading">
                 <div>
                     <p class="eyebrow">Driver payments</p>
@@ -211,30 +259,33 @@ use App\Core\Vite;
             </div>
             <label>
                 Driver
-                <select name="driver" required>
+                <select name="driver_id" required>
                     <option value="" disabled selected>Select driver</option>
                     <?php foreach ($drivers as $driver): ?>
-                        <option value="<?= e($driver) ?>"><?= e($driver) ?></option>
+                        <option value="<?= (int) $driver['id'] ?>"><?= e($driver['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
             <label>
                 Taxi unit
-                <select name="unit" id="payment-unit" required>
+                <select name="taxi_id" id="payment-unit" required>
                     <option value="" disabled selected>Select taxi</option>
                     <?php foreach ($taxis as $taxi): ?>
-                        <option value="<?= e($taxi['number']) ?>" data-owner="<?= e($taxi['owner']) ?>"><?= e($taxi['number']) ?></option>
+                        <option value="<?= (int) $taxi['id'] ?>" data-owner="<?= e($taxi['owner_name']) ?>">
+                            <?= e($taxi['taxi_number']) ?> (<?= e($taxi['plate_number']) ?>)
+                        </option>
                     <?php endforeach; ?>
                 </select>
             </label>
             <label>
                 Owner
-                <input id="payment-owner" type="text" placeholder="Filled from the taxi" readonly>
+                <input id="payment-owner" type="text" placeholder="Filled from the selected taxi" readonly>
             </label>
             <label>
                 Amount
-                <input name="amount" type="number" min="0" step="0.01" required>
+                <input id="payment-amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00">
             </label>
+            <p class="split-preview" id="split-preview" data-coop-percent="<?= e($activeSplit['cooperative_percent']) ?>" data-owner-percent="<?= e($activeSplit['owner_percent']) ?>"></p>
             <label>
                 Status
                 <select name="status" required>
@@ -244,11 +295,11 @@ use App\Core\Vite;
             </label>
             <label>
                 Collection date
-                <input name="date" type="date" value="<?= e(date('Y-m-d')) ?>" required>
+                <input name="collection_date" type="date" value="<?= e(date('Y-m-d')) ?>" required>
             </label>
             <label>
                 Remarks
-                <input name="remarks" type="text" placeholder="Optional">
+                <input name="remarks" type="text" maxlength="255" placeholder="Optional">
             </label>
             <div class="payment-dialog__actions">
                 <button class="btn" type="button" id="cancel-payment-button">Cancel</button>
@@ -257,126 +308,7 @@ use App\Core\Vite;
         </form>
     </dialog>
 
-    <script>
-        const paymentDialog = document.getElementById('payment-dialog');
-        const paymentForm = document.getElementById('payment-form');
-        const paymentRows = document.getElementById('payment-rows');
-
-        const formatMoney = (value) => Number(value).toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        });
-
-        const formatDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-        });
-
-        const refreshSummary = () => {
-            const rows = [...paymentRows.querySelectorAll('tr')];
-            const closedRows = rows.filter((row) => row.dataset.status === 'Closed');
-            const openRows = rows.filter((row) => row.dataset.status === 'Open');
-            const collected = closedRows.reduce((total, row) => total + Number(row.dataset.amount), 0);
-            const outstanding = openRows.reduce((total, row) => total + Number(row.dataset.amount), 0);
-
-            document.getElementById('stat-collected').textContent = formatMoney(collected);
-            document.getElementById('stat-collected-note').textContent = `${closedRows.length} of ${rows.length} collections closed`;
-            document.getElementById('stat-outstanding').textContent = formatMoney(outstanding);
-            document.getElementById('stat-outstanding-note').textContent = `${openRows.length} open collections`;
-            document.getElementById('stat-coop').textContent = formatMoney(collected * 0.6);
-            document.getElementById('stat-owner').textContent = formatMoney(collected * 0.4);
-            document.getElementById('payment-summary').textContent = `Showing ${rows.length} collections · ${openRows.length} open`;
-            document.getElementById('payment-outstanding').textContent = formatMoney(outstanding);
-        };
-
-        // The owner is not picked separately: it comes from the taxi
-        // (taxis.owner_id), so it always matches the selected unit.
-        const unitSelect = document.getElementById('payment-unit');
-        const ownerField = document.getElementById('payment-owner');
-        const selectedOwner = () => unitSelect.selectedOptions[0]?.dataset.owner ?? '';
-
-        unitSelect.addEventListener('change', () => {
-            ownerField.value = selectedOwner();
-        });
-
-        document.getElementById('add-payment-button').addEventListener('click', () => {
-            paymentDialog.showModal();
-        });
-
-        document.getElementById('cancel-payment-button').addEventListener('click', () => {
-            paymentDialog.close();
-        });
-
-        document.getElementById('close-payment-button').addEventListener('click', () => {
-            paymentDialog.close();
-        });
-
-        paymentDialog.addEventListener('click', (event) => {
-            if (event.target === paymentDialog) {
-                paymentDialog.close();
-            }
-        });
-
-        paymentForm.addEventListener('submit', (event) => {
-            event.preventDefault();
-
-            const formData = new FormData(paymentForm);
-            const row = document.createElement('tr');
-            const amount = Number(formData.get('amount'));
-            const status = formData.get('status');
-            const date = formData.get('date');
-            const remarks = String(formData.get('remarks') ?? '').trim();
-            const values = [
-                formData.get('driver'),
-                formData.get('unit'),
-                selectedOwner(),
-                formatMoney(amount),
-                status,
-                formatDate(date),
-                remarks === '' ? '—' : remarks,
-            ];
-
-            const labels = ['Driver', 'Taxi unit', 'Owner', 'Amount', 'Status', 'Date', 'Remarks'];
-
-            row.dataset.amount = amount;
-            row.dataset.status = status;
-
-            values.forEach((value, index) => {
-                const cell = document.createElement('td');
-                cell.dataset.label = labels[index];
-
-                if (index === 1) {
-                    const mono = document.createElement('span');
-                    mono.className = 'mono';
-                    mono.textContent = value;
-                    cell.append(mono);
-                } else if (index === 3) {
-                    cell.className = 'td-num';
-                    cell.textContent = value;
-                } else if (index === 4) {
-                    const badge = document.createElement('span');
-                    badge.className = value === 'Closed' ? 'payment-status-paid' : 'payment-status-pending';
-                    badge.textContent = value;
-                    cell.append(badge);
-                } else if (index === 0) {
-                    const strong = document.createElement('strong');
-                    strong.textContent = value;
-                    cell.append(strong);
-                } else {
-                    cell.textContent = value;
-                }
-
-                row.append(cell);
-            });
-
-            paymentRows.append(row);
-            refreshSummary();
-            paymentForm.reset();
-            ownerField.value = '';
-            paymentDialog.close();
-        });
-    </script>
     <script type="module" src="<?= e(Vite::asset('resources/js/mobile-nav.js')) ?>"></script>
+    <script type="module" src="<?= e(Vite::asset('resources/js/cashier.js')) ?>"></script>
 </body>
 </html>

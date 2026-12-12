@@ -94,3 +94,34 @@ Executed via `php -S 127.0.0.1:8087 -t public` backed by live MySQL (`altscollec
   - `PUT /api/taxis/{id}` → `200`; `GET /dashboard` → `200` rendering live `VER-9902` / `Verify Owner Alpha` and built `dashboard.js` (`200`).
   - Web `POST /dashboard/action` `delete_taxi` → `302 /dashboard#taxi-management`; subsequent `DELETE /api/owners/{id}` → `200`.
   - Temporary verification rows removed; final DB counts verified (`users=3, owners=5, taxis=6, drivers=6`, `VERIFICATION_FAILURES=0`).
+
+---
+
+## Phase 4 Verification — Unified Role-Aware Sidebar, Split Settings & Cashier Collections (Executed Against XAMPP MySQL `127.0.0.1:3306`, `altscollect`)
+
+### 1. Migrations, Seeder & phpMyAdmin SQL Import
+- `php bin/migrate.php` (run 1): `Migrated: 007_create_collection_split_settings_table.php`, `008_create_collections_table.php` (exit 0).
+- `php bin/migrate.php` (run 2): Empty output / idempotent no-op (exit 0).
+- `php bin/seed.php` (run 1 & run 2): Idempotently ensured active `60.00 / 40.00` split setting and seeded 5 sample collections (`RC-0001`–`RC-0005`); second run skipped cleanly.
+- Temporary DB SQL verification (`altscollect_sql_verify`): `database/schema.sql` (2 runs) and `database/seed.sql` (2 runs) verified (`mig_cnt=8, users_cnt=3, owners_cnt=5, taxis_cnt=6, drivers_cnt=6, split_cnt=1, col_cnt=5`), then dropped (`TEMP_DB_CLEANUP=CLEAN`).
+
+### 2. Vite Build & PHP Syntax Lint
+- `npm.cmd run build` (`vite v8.3.8`): Passed in 151 ms, 0 warnings, 11 modules transformed (including `cashier-BJ041qon.js`, `users-DqHbkjRr.css`, `cashier-CxB86dXL.css`).
+- `php -l` across all 63 `.php` files (excluding `vendor`/`node_modules`): **63 / 63 passed (`FAILED=0`)**.
+
+### 3. Live End-to-End Unified Sidebar, Split Validation, Collections & Option A Snapshot Run (24/24 Checks Passed)
+Executed via `php -S 127.0.0.1:8088 -t public` backed by live MySQL (`altscollect`):
+- **Unified Role-Aware Sidebar:**
+  - `Fleet Administrator`: `/users` renders `<aside class="sidebar">` with `/dashboard`, `/cashierdashboard`, `/collections` and `users.css` (`200`); `/cashierdashboard` & `/collections` render `/dashboard` and `/users` links plus `Fleet Administrator` label; `/dashboard` renders `/collections` link and Split Configuration form.
+  - `Operations Manager`: `/collections` renders `href="/dashboard"` and omits `/cashierdashboard` & `/users`.
+  - `Cashier`: `/cashierdashboard` & `/collections` render Cashier sidebar without `/dashboard` or `/users`.
+- **RBAC & Split Settings Validation:**
+  - `Cashier` and `Operations Manager` rejected (`403`) on `PUT /api/settings/split`; `Cashier` rejected (`403`) on `/api/collections/day-close`; `Operations Manager` rejected (`403`) on `POST /api/collections`.
+  - Admin `PUT /api/settings/split` negative `-10 / 110` and `60 / 50` (!= 100%) rejected (`422`).
+- **Option A Historical Integrity, Centavo Rounding & Guards:**
+  - Recorded Collection #1 (`100.01`, `Open`) under `60.00/40.00` → `201 Created`, `cooperative_share_amount = 60.01`, `owner_share_amount = 40.00`.
+  - Updated active split to `50.00/50.00` (`PUT /api/settings/split` → `200`).
+  - Recorded Collection #2 (`100.01`, `Closed`) under `50.00/50.00` → `201 Created`, `cooperative_share_amount = 50.01`, `owner_share_amount = 50.00`.
+  - Closed Collection #1 (`PATCH /api/collections/{id}/close` → `200`): `status = Closed` while preserving original `60.00/40.00` snapshot (`60.01 / 40.00`).
+  - Duplicate close → `409 Conflict`; `DELETE /api/taxis/1` while collections reference it → `409 Conflict`; Cashier web `POST /cashier/collections` → `302 /cashierdashboard#pending-payments`.
+  - Temporary verification rows removed and default `60/40` split restored cleanly (`users=3, owners=5, taxis=6, drivers=6, split=1, collections=5`, `VERIFICATION_FAILURES=0`).

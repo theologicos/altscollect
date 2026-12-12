@@ -1,10 +1,12 @@
 <?php
 
 use App\Controllers\Api\AuthApiController;
+use App\Controllers\Api\CollectionApiController;
 use App\Controllers\Api\DriverApiController;
 use App\Controllers\Api\HealthController;
 use App\Controllers\Api\OwnerApiController;
 use App\Controllers\Api\ProfileApiController;
+use App\Controllers\Api\SplitSettingApiController;
 use App\Controllers\Api\TaxiApiController;
 use App\Controllers\Api\UserApiController;
 use App\Controllers\AuthController;
@@ -45,6 +47,16 @@ $router->post('/dashboard/action', [DashboardController::class, 'handle'], [
 $router->get('/cashierdashboard', [CashierController::class, 'cashierdashboard'], [
     AuthMiddleware::class,
     [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::CASHIER]],
+]);
+$router->post('/cashier/collections', [CashierController::class, 'store'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::CASHIER]],
+    CsrfMiddleware::class,
+]);
+$router->post('/cashier/collections/{id}/close', [CashierController::class, 'close'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+    CsrfMiddleware::class,
 ]);
 $router->get('/collections', [CashierController::class, 'collections'], [
     AuthMiddleware::class,
@@ -121,7 +133,6 @@ $router->patch('/api/users/{id}/status', [UserApiController::class, 'toggleStatu
 ]);
 
 // Fleet Master Data APIs (Phase 3)
-// Read: All authenticated staff; Write: Fleet Admin + Ops Manager; Delete: Fleet Admin only
 $router->get('/api/owners', [OwnerApiController::class, 'index'], [
     AuthMiddleware::class,
     [RoleMiddleware::class, Roles::ALL],
@@ -191,5 +202,40 @@ $router->put('/api/drivers/{id}', [DriverApiController::class, 'update'], [
 $router->delete('/api/drivers/{id}', [DriverApiController::class, 'destroy'], [
     AuthMiddleware::class,
     [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+
+// Phase 4: Configurable Split Settings & Collections APIs
+$router->get('/api/settings/split', [SplitSettingApiController::class, 'index'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->put('/api/settings/split', [SplitSettingApiController::class, 'update'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+
+$router->get('/api/collections', [CollectionApiController::class, 'index'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->get('/api/collections/{id}', [CollectionApiController::class, 'show'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->post('/api/collections', [CollectionApiController::class, 'store'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::CASHIER]],
+    CsrfMiddleware::class,
+]);
+$router->patch('/api/collections/{id}/close', [CollectionApiController::class, 'close'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+    CsrfMiddleware::class,
+]);
+$router->post('/api/collections/day-close', [CollectionApiController::class, 'dayClose'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
     CsrfMiddleware::class,
 ]);

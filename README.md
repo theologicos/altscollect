@@ -49,7 +49,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
    ```
    *(Or point an Apache VirtualHost `DocumentRoot` to `C:\xampp\htdocs\altscollect\public`; `public/.htaccess` is included for Apache `mod_rewrite`.)*
 
-## Implemented Routes (Phase 3 — Auth, RBAC, User Management & Fleet Master Data)
+## Implemented Routes (Phase 4 — Auth, RBAC, Users, Fleet, Split Settings & Collections)
 
 - **Public:**
   - `GET /` — Redirects unauthenticated visitors to `/login`, `cashier` to `/cashierdashboard`, and `fleet_administrator`/`operations_manager` to `/dashboard`.
@@ -60,15 +60,17 @@ Taxi fleet, driver remittance, and collection management system built with a cus
   - `GET /login`, `POST /login` — Session-based login (`is_active` check, role-based landing redirect, CSRF-protected).
   - `POST /logout` — Invalidates session and redirects to `/login` (CSRF-protected).
   - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` — JSON auth APIs.
-- **Role-Protected Workspaces (`RoleMiddleware`):**
-  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; live MySQL CRUD modals for **Owners**, **Taxis**, and **Drivers**, plus live `save_profile` and `update_password` persistence).
-  - `GET /cashierdashboard` — Cashier Desk (`fleet_administrator`, `cashier`).
-  - `GET /collections` — Collections History (all 3 authenticated staff roles).
+- **Role-Protected Workspaces (Unified Role-Aware Sidebar Shell):**
+  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; live Owners/Taxis/Drivers CRUD, live Daily Collections & Owner aggregates, transactional Day Close & Admin-only Split Configuration).
+  - `GET /cashierdashboard`, `POST /cashier/collections` — Cashier Desk (`fleet_administrator`, `cashier`).
+  - `GET /collections`, `POST /cashier/collections/{id}/close` — Collections History & Printable Official Receipt modal (all 3 staff roles).
   - `GET /users`, `POST /users`, `POST /users/{id}/update`, `POST /users/{id}/status` — Admin Staff User Management UI (`fleet_administrator` only).
-- **Authenticated Profile, Admin Users & Fleet Master APIs:**
+- **Authenticated JSON REST APIs:**
   - `PUT /api/profile`, `PUT /api/profile/password` — Self profile & password APIs (any authenticated user; cannot self-edit role).
-  - `GET /api/users`, `GET /api/users/{id}`, `POST /api/users`, `PUT /api/users/{id}`, `PATCH /api/users/{id}/status` — Admin Staff CRUD API (`fleet_administrator` only).
-  - `GET/POST/PUT/DELETE /api/owners*`, `/api/taxis*`, `/api/drivers*` — Fleet Master Data REST APIs (`GET` all staff; `POST`/`PUT` Admin & Ops Manager; `DELETE` Admin only).
+  - `/api/users*` — Admin Staff CRUD API (`fleet_administrator` only).
+  - `/api/owners*`, `/api/taxis*`, `/api/drivers*` — Fleet Master Data REST APIs (`GET` all staff; `POST`/`PUT` Admin & Ops Manager; `DELETE` Admin only).
+  - `GET /api/settings/split` (`Roles::ALL`), `PUT /api/settings/split` (`fleet_administrator` only) — Configurable cooperative/owner split rates with audit history.
+  - `GET /api/collections*`, `POST /api/collections`, `PATCH /api/collections/{id}/close`, `POST /api/collections/day-close` — Transactional collections & historical snapshot APIs.
 
 ## Documentation & Postman
 

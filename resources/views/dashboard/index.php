@@ -79,6 +79,10 @@ use App\Core\Vite;
                         Cashier Desk
                     </a>
                 <?php endif; ?>
+                <a class="nav-link" href="/collections">
+                    <?= icon('document', 'nav-icon') ?>
+                    Collections History
+                </a>
             </nav>
 
             <div class="sidebar-user">
@@ -129,18 +133,16 @@ use App\Core\Vite;
 
                     <button class="btn btn--ghost" type="button">Export</button>
 
-                    <!-- Every dashboard form posts to the single endpoint
-                         /dashboard/action with a hidden "action" field;
-                         DashboardController::handle() dispatches on it and
-                         redirects back to the right section. -->
-                    <form class="inline-form" method="post" action="/dashboard/action">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="record_payment">
-                        <button class="btn btn--primary" type="submit">
+                    <?php if (!empty($isAdmin)): ?>
+                        <a class="btn btn--primary" href="/cashierdashboard#pending-payments">
                             <?= icon('plus') ?>
                             Record payment
-                        </button>
-                    </form>
+                        </a>
+                    <?php else: ?>
+                        <a class="btn btn--primary" href="#daily-collections">
+                            Daily collections
+                        </a>
+                    <?php endif; ?>
                 </div>
             </header>
 
@@ -657,6 +659,86 @@ use App\Core\Vite;
                                 </div>
                             </fieldset>
                         </form>
+
+                        <?php
+                        $activeSplit  = $activeSplit ?? ['cooperative_percent' => '60.00', 'owner_percent' => '40.00', 'updated_by_name' => null, 'effective_from' => null];
+                        $splitHistory = $splitHistory ?? [];
+                        ?>
+                        <div class="settings-card settings-card--wide">
+                            <?php if (!empty($isAdmin)): ?>
+                                <form method="post" action="/dashboard/action">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="update_split_settings">
+                                    <fieldset>
+                                        <legend>Collection Distribution Split (Admin Only)</legend>
+                                        <p class="settings-sub">
+                                            Active default for new collections: <strong><?= e($activeSplit['cooperative_percent']) ?>%</strong> Cooperative / <strong><?= e($activeSplit['owner_percent']) ?>%</strong> Owner. Existing historical collections always keep their original recorded snapshot.
+                                        </p>
+                                        <div class="form-grid form-grid--three">
+                                            <div class="field">
+                                                <label for="split-coop-percent">Cooperative %</label>
+                                                <input id="split-coop-percent" name="cooperative_percent" type="number" min="0" max="100" step="0.01" required value="<?= e($activeSplit['cooperative_percent']) ?>">
+                                            </div>
+                                            <div class="field">
+                                                <label for="split-owner-percent">Owner %</label>
+                                                <input id="split-owner-percent" name="owner_percent" type="number" min="0" max="100" step="0.01" required value="<?= e($activeSplit['owner_percent']) ?>">
+                                            </div>
+                                            <div class="field">
+                                                <label for="split-notes">Change Note (Optional)</label>
+                                                <input id="split-notes" name="notes" type="text" maxlength="255" placeholder="Reason for rate update">
+                                            </div>
+                                        </div>
+                                        <div class="settings-actions">
+                                            <button class="btn btn--primary" type="submit">Update split rates</button>
+                                        </div>
+                                    </fieldset>
+                                </form>
+                            <?php else: ?>
+                                <fieldset>
+                                    <legend>Collection Distribution Split</legend>
+                                    <p class="settings-sub">
+                                        Current active split for newly recorded collections:
+                                        <strong><?= e($activeSplit['cooperative_percent']) ?>%</strong> Cooperative /
+                                        <strong><?= e($activeSplit['owner_percent']) ?>%</strong> Owner
+                                        (managed by Fleet Administrator).
+                                    </p>
+                                </fieldset>
+                            <?php endif; ?>
+
+                            <?php if ($splitHistory !== []): ?>
+                                <p class="settings-sub" style="margin-top: 14px;">Recent configuration audit trail:</p>
+                                <div class="table-wrap">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Coop %</th>
+                                                <th>Owner %</th>
+                                                <th>Status</th>
+                                                <th>Updated By</th>
+                                                <th>Effective From</th>
+                                                <th>Notes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($splitHistory as $entry): ?>
+                                                <tr>
+                                                    <td data-label="Coop %"><?= e($entry['cooperative_percent']) ?>%</td>
+                                                    <td data-label="Owner %"><?= e($entry['owner_percent']) ?>%</td>
+                                                    <td data-label="Status">
+                                                        <span class="badge <?= $entry['is_active'] ? 'badge--green' : 'badge--slate' ?>">
+                                                            <?= $entry['is_active'] ? 'Active' : 'Archived' ?>
+                                                        </span>
+                                                    </td>
+                                                    <td data-label="Updated By"><?= e((string) ($entry['updated_by_name'] ?? 'System')) ?></td>
+                                                    <td data-label="Effective From"><?= e((string) ($entry['effective_from'] ?? '—')) ?></td>
+                                                    <td data-label="Notes"><?= !empty($entry['notes']) ? e($entry['notes']) : '—' ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </section>
             </main>

@@ -92,3 +92,65 @@ FROM (
 WHERE NOT EXISTS (
     SELECT 1 FROM `drivers` d WHERE d.`name` = v.`name` AND d.`contact_number` = v.`contact_number`
 );
+
+-- =============================================================================
+-- Default Split Setting & Sample Collections (Phase 4 — Idempotent)
+-- =============================================================================
+
+INSERT INTO `collection_split_settings` (`cooperative_percent`, `owner_percent`, `is_active`, `updated_by`, `notes`)
+SELECT 60.00, 40.00, 1, @admin_id, 'Initial default cooperative/owner split'
+FROM DUAL
+WHERE @admin_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM `collection_split_settings`);
+
+SET @split_id := (SELECT `id` FROM `collection_split_settings` WHERE `is_active` = 1 ORDER BY `id` DESC LIMIT 1);
+SET @cashier_id := COALESCE(
+    (SELECT `id` FROM `users` WHERE `email` = 'cashier@altscollect.local' LIMIT 1),
+    @admin_id
+);
+
+INSERT IGNORE INTO `collections` (
+    `receipt_number`,
+    `taxi_id`,
+    `driver_id`,
+    `collection_date`,
+    `amount`,
+    `split_setting_id`,
+    `cooperative_percent_snapshot`,
+    `owner_percent_snapshot`,
+    `cooperative_share_amount`,
+    `owner_share_amount`,
+    `status`,
+    `remarks`,
+    `recorded_by`,
+    `closed_at`,
+    `closed_by`
+)
+SELECT
+    v.`receipt_number`,
+    t.`id`,
+    d.`id`,
+    CURDATE(),
+    v.`amount`,
+    @split_id,
+    60.00,
+    40.00,
+    v.`coop_share`,
+    v.`owner_share`,
+    v.`status`,
+    v.`remarks`,
+    @cashier_id,
+    CASE WHEN v.`status` = 'Closed' THEN NOW() ELSE NULL END,
+    CASE WHEN v.`status` = 'Closed' THEN @cashier_id ELSE NULL END
+FROM (
+    SELECT 'RC-0001' AS `receipt_number`, 'TX-01' AS `taxi_number`, 'A. Bennett' AS `driver_name`, 2450.00 AS `amount`, 1470.00 AS `coop_share`, 980.00  AS `owner_share`, 'Open'   AS `status`, NULL                         AS `remarks`
+    UNION ALL SELECT 'RC-0002', 'TX-03', 'D. Kim',     1980.00, 1188.00, 792.00,  'Closed', NULL
+    UNION ALL SELECT 'RC-0003', 'TX-06', 'S. Wallace', 2210.00, 1326.00, 884.00,  'Open',   'Partial — balance tomorrow'
+    UNION ALL SELECT 'RC-0004', 'TX-02', 'C. Ortega',  3120.00, 1872.00, 1248.00, 'Closed', NULL
+    UNION ALL SELECT 'RC-0005', 'TX-05', 'T. Nguyen',  1740.00, 1044.00, 696.00,  'Open',   NULL
+) v
+INNER JOIN `taxis` t ON t.`taxi_number` = v.`taxi_number`
+INNER JOIN `drivers` d ON d.`name` = v.`driver_name`
+WHERE @split_id IS NOT NULL
+  AND @cashier_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM `collections`);
