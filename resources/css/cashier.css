@@ -132,7 +132,7 @@ svg {
     gap: 12px;
 }
 
-.sidebar-close {
+.icon-btn.sidebar-close {
     display: none;
 }
 
@@ -192,6 +192,29 @@ svg {
     align-content: start;
     gap: 4px;
     overflow-y: auto;
+    --scrollbar-thumb: rgba(255, 255, 255, 0.36);
+    --scrollbar-track: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+    .nav {
+        scrollbar-width: auto;
+    }
+
+    .nav::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .nav::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: var(--scrollbar-thumb);
+    }
+
+    .nav::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+    }
 }
 
 .nav-label {
@@ -920,8 +943,8 @@ tfoot td strong {
         transform: translateX(0);
     }
 
-    .sidebar-close {
-        display: grid;
+    .icon-btn.sidebar-close {
+        display: inline-flex;
         width: 40px;
         height: 40px;
     }

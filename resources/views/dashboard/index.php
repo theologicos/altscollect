@@ -167,25 +167,141 @@ use App\Core\Vite;
                 <?php endif; ?>
 
                 <!-- ============ Overview ============ -->
-                <section class="stat-grid" id="overview" aria-label="Overview highlights">
-                    <?php foreach ($stats as $stat): ?>
-                        <article class="stat <?= e($stat['tone']) ?>">
-                            <span class="stat-icon" aria-hidden="true"><?= icon($stat['icon']) ?></span>
-                            <p class="stat-label"><?= e($stat['label']) ?></p>
-                            <p class="stat-value">
-                                <?= e($stat['value']) ?>
-                                <?php if ($stat['of'] !== ''): ?>
-                                    <span class="stat-of"><?= e($stat['of']) ?></span>
-                                <?php endif; ?>
-                            </p>
-                            <p class="stat-meta">
-                                <?php if ($stat['trend'] !== ''): ?>
-                                    <span class="trend trend--<?= $stat['trend'] === 'down' ? 'down' : 'up' ?>"><?= $stat['trend'] === 'down' ? '▼' : '▲' ?></span>
-                                <?php endif; ?>
-                                <?= e($stat['detail']) ?>
-                            </p>
-                        </article>
-                    <?php endforeach; ?>
+                <?php
+                $activeSplit    = $activeSplit ?? ['cooperative_percent' => '60.00', 'owner_percent' => '40.00'];
+                $recentReceipts = array_slice($receipts, 0, 5);
+                ?>
+                <section class="overview-section" id="overview" aria-label="Dashboard overview">
+                    <div class="stat-grid">
+                        <?php foreach ($stats as $stat): ?>
+                            <article class="stat <?= e($stat['tone']) ?>">
+                                <span class="stat-icon" aria-hidden="true"><?= icon($stat['icon']) ?></span>
+                                <p class="stat-label"><?= e($stat['label']) ?></p>
+                                <p class="stat-value">
+                                    <?= e($stat['value']) ?>
+                                    <?php if ($stat['of'] !== ''): ?>
+                                        <span class="stat-of"><?= e($stat['of']) ?></span>
+                                    <?php endif; ?>
+                                </p>
+                                <p class="stat-meta">
+                                    <?php if ($stat['trend'] !== ''): ?>
+                                        <span class="trend trend--<?= $stat['trend'] === 'down' ? 'down' : 'up' ?>"><?= $stat['trend'] === 'down' ? '▼' : '▲' ?></span>
+                                    <?php endif; ?>
+                                    <?= e($stat['detail']) ?>
+                                </p>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="overview-grid">
+                        <div class="panel panel--flush">
+                            <div class="overview-panel-head">
+                                <div>
+                                    <h3>Today's collections</h3>
+                                    <p class="panel-sub"><?= (int) $receiptCount ?> receipt(s) · Total <?= e(money($totalCollected)) ?></p>
+                                </div>
+                                <div class="overview-panel-links">
+                                    <a class="btn btn--ghost btn--sm" href="#daily-collections">Manage</a>
+                                    <a class="btn btn--ghost btn--sm" href="/collections">History</a>
+                                </div>
+                            </div>
+                            <?php if ($recentReceipts === []): ?>
+                                <p class="overview-empty">
+                                    No collections recorded yet today.
+                                    <?php if (!empty($isAdmin)): ?>
+                                        <a href="/cashierdashboard#pending-payments">Record the first payment</a>.
+                                    <?php else: ?>
+                                        <a href="/collections">View collections history</a>.
+                                    <?php endif; ?>
+                                </p>
+                            <?php else: ?>
+                                <div class="table-wrap">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Receipt / status</th>
+                                                <th>Unit / owner</th>
+                                                <th>Driver</th>
+                                                <th class="td-num">Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($recentReceipts as $receipt): ?>
+                                                <tr>
+                                                    <td data-label="Receipt / status">
+                                                        <span class="cell-stack">
+                                                            <strong><?= e($receipt['id']) ?></strong>
+                                                            <span class="badge <?= e($receipt['statusTone']) ?>"><?= e($receipt['status']) ?></span>
+                                                        </span>
+                                                    </td>
+                                                    <td data-label="Unit / owner">
+                                                        <strong><?= e($receipt['unit']) ?></strong>
+                                                        <small><?= e($receipt['owner']) ?></small>
+                                                    </td>
+                                                    <td data-label="Driver"><?= e($receipt['driver']) ?></td>
+                                                    <td class="td-num" data-label="Amount"><?= e(money($receipt['amount'])) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="panel panel--aside overview-aside">
+                            <div class="overview-aside__top">
+                                <h3 class="panel-title">Last 7 days</h3>
+                                <a class="overview-inline-link" href="#daily-collections">Daily details</a>
+                            </div>
+                            <div class="bars" role="img" aria-label="Bar chart of daily collections for the last 7 days">
+                                <?php foreach ($weeklyTrend as $day): ?>
+                                    <span class="bar<?= $day['highlight'] ? ' bar--today' : '' ?>" style="--h: <?= (int) $day['height'] ?>%" title="<?= e($day['title']) ?>"></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="bars-labels" aria-hidden="true">
+                                <?php foreach ($weeklyTrend as $day): ?>
+                                    <span><?= e($day['day']) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <div class="overview-split-box">
+                                <div class="overview-split-box__head">
+                                    <strong>Active collection split</strong>
+                                    <?php if (!empty($isAdmin)): ?>
+                                        <a href="#settings">Configure split</a>
+                                    <?php else: ?>
+                                        <a href="#daily-collections">Daily breakdown</a>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="overview-split-box__rates">
+                                    <span>Cooperative <strong><?= e((string) $activeSplit['cooperative_percent']) ?>%</strong></span>
+                                    <span>Owner <strong><?= e((string) $activeSplit['owner_percent']) ?>%</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overview-finance">
+                        <div class="overview-panel-head overview-panel-head--bare">
+                            <div>
+                                <h3>Monthly Financial Position · <?= e(date('F Y')) ?></h3>
+                                <p class="panel-sub">Posted ledger totals and pending approvals.</p>
+                            </div>
+                            <div class="overview-panel-links">
+                                <a class="btn btn--ghost btn--sm" href="#financial-records">Open ledger</a>
+                                <a class="btn btn--ghost btn--sm" href="/reports/export?type=financial">Export CSV</a>
+                            </div>
+                        </div>
+                        <div class="fin-grid">
+                            <?php foreach ($financeSummary as $card): ?>
+                                <article class="fin-card <?= e($card['tone']) ?>">
+                                    <h3><?= e($card['label']) ?></h3>
+                                    <p><?= e(money($card['amount'])) ?></p>
+                                    <small><?= e($card['note']) ?></small>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- ============ Taxi Management ============ -->
