@@ -53,8 +53,8 @@ return [
         'name'          => 'Neithan Deniel B Gula',
         'role'          => 'Backend / Database',
         'bio'           => '',
-        'portfolio_url' => '',
-        'platform'      => '',
+        'portfolio_url' => 'https://nitanportfolio.freedev.app/portfolio/',
+        'platform'      => 'InfinityFree',
         'avatar'        => null,
     ],
     [

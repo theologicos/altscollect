@@ -7,10 +7,22 @@ $profile     = $profile ?? ['name' => 'Staff', 'role_label' => 'Staff', 'initial
 $navFlags    = $navFlags ?? ['isAdmin' => false, 'canAccessDashboard' => false, 'canAccessCashier' => false];
 $collections = $collections ?? [];
 $summary     = $summary ?? ['open_count' => 0, 'closed_count' => 0, 'total_amount' => 0.0];
+$filters     = $filters ?? [
+    'dateParam'   => date('Y-m-d'),
+    'dateInput'   => date('Y-m-d'),
+    'isAllDates'  => false,
+    'isToday'     => true,
+    'scopeLabel'  => 'Today',
+    'status'      => 'all',
+    'sort'        => 'newest',
+    'q'           => '',
+    'queryString' => 'date=' . date('Y-m-d'),
+];
 
 $openCollections   = (int) ($summary['open_count'] ?? 0);
 $closedCollections = (int) ($summary['closed_count'] ?? 0);
 $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
+$returnToUrl       = '/collections?' . $filters['queryString'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -83,26 +95,86 @@ $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
                     <div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e($flash['text']) ?></div>
                 <?php endif; ?>
 
-                <section class="welcome" aria-labelledby="welcome-title">
-                    <div>
-                        <p class="eyebrow">Cashier ledger</p>
-                        <h2 id="welcome-title">Driver collections</h2>
-                        <p class="welcome-copy">Every remittance recorded today, with its taxi, owner, split snapshot, and current status.</p>
-                    </div>
-                    <span class="welcome-date"><?= $openCollections ?> open · <?= $closedCollections ?> closed</span>
-                </section>
-
                 <section class="panel section-panel" id="collections" aria-labelledby="pending-payments-title">
                     <div class="panel-heading">
                         <div>
                             <p class="eyebrow">History</p>
-                            <h3 id="pending-payments-title">All collections today</h3>
+                            <h3 id="pending-payments-title">Collections ledger</h3>
                             <p><?= count($collections) ?> records · <?= $openCollections ?> awaiting close · select a row to view or print its receipt</p>
                         </div>
                         <?php if (!empty($navFlags['canAccessCashier'])): ?>
                             <a class="btn btn--primary" href="/cashierdashboard#pending-payments"><?= icon('plus') ?> Record collection</a>
                         <?php endif; ?>
                     </div>
+
+                    <div
+                        class="ledger-toolbar"
+                        data-ledger-controls
+                        data-ledger-mode="collections"
+                        data-ledger-page="/collections"
+                        data-today="<?= e(date('Y-m-d')) ?>"
+                        data-date-param="<?= e($filters['dateParam']) ?>"
+                    >
+                        <label class="ledger-search-wrap">
+                            <?= icon('search') ?>
+                            <input
+                                type="search"
+                                class="ledger-search"
+                                placeholder="Search receipt, driver, taxi, owner, or remarks…"
+                                value="<?= e($filters['q']) ?>"
+                                aria-label="Search collections ledger"
+                                data-ledger-search
+                            >
+                        </label>
+
+                        <div class="ledger-toolbar__filters">
+                            <div class="status-pills" role="group" aria-label="Filter by status">
+                                <?php foreach (['all' => 'All', 'Open' => 'Open', 'Closed' => 'Closed'] as $statusVal => $statusLabel): ?>
+                                    <button
+                                        type="button"
+                                        class="status-pill<?= $filters['status'] === $statusVal ? ' is-active' : '' ?>"
+                                        aria-pressed="<?= $filters['status'] === $statusVal ? 'true' : 'false' ?>"
+                                        data-ledger-status="<?= e($statusVal) ?>"
+                                    >
+                                        <?= e($statusLabel) ?>
+                                    </button>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <div class="date-filter-group">
+                                <input
+                                    type="date"
+                                    class="ledger-date-input"
+                                    value="<?= e($filters['dateInput']) ?>"
+                                    aria-label="Filter by collection date"
+                                    data-ledger-date
+                                >
+                                <button
+                                    type="button"
+                                    class="btn btn--sm date-preset-btn<?= $filters['isToday'] ? ' is-active' : '' ?>"
+                                    data-ledger-today
+                                >
+                                    Today
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn--sm date-preset-btn<?= $filters['isAllDates'] ? ' is-active' : '' ?>"
+                                    data-ledger-all-dates
+                                >
+                                    All dates
+                                </button>
+                            </div>
+
+                            <label class="ledger-sort-wrap">
+                                <span class="sr-only">Sort order</span>
+                                <select class="ledger-sort-select" aria-label="Sort ledger" data-ledger-sort>
+                                    <option value="newest"<?= $filters['sort'] === 'newest' ? ' selected' : '' ?>>Newest first</option>
+                                    <option value="oldest"<?= $filters['sort'] === 'oldest' ? ' selected' : '' ?>>Oldest first</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+
                     <div class="table-wrap">
                         <table class="table--payments">
                             <thead>
@@ -119,16 +191,32 @@ $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
                                     <th scope="col">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="collections-rows">
                                 <?php if ($collections === []): ?>
-                                    <tr>
-                                        <td colspan="10">No collections recorded for today yet.</td>
+                                    <tr class="ledger-empty-static">
+                                        <td colspan="10">No collections recorded for <?= e(strtolower($filters['scopeLabel'])) ?>.</td>
                                     </tr>
                                 <?php endif; ?>
                                 <?php foreach ($collections as $collection): ?>
+                                    <?php
+                                    $searchHaystack = strtolower(trim(
+                                        $collection['receipt_number'] . ' ' .
+                                        $collection['driver_name'] . ' ' .
+                                        $collection['taxi_number'] . ' ' .
+                                        $collection['plate_number'] . ' ' .
+                                        $collection['owner_name'] . ' ' .
+                                        $collection['remarks']
+                                    ));
+                                    ?>
                                     <tr class="row-clickable" tabindex="0"
                                         aria-label="View receipt for <?= e($collection['receipt_number']) ?>"
-                                        data-collection="<?= e(json_encode($collection)) ?>">
+                                        data-collection="<?= e(json_encode($collection)) ?>"
+                                        data-ledger-row
+                                        data-id="<?= (int) $collection['id'] ?>"
+                                        data-date="<?= e($collection['collection_date']) ?>"
+                                        data-status="<?= e($collection['status']) ?>"
+                                        data-amount="<?= e((string) $collection['amount']) ?>"
+                                        data-search="<?= e($searchHaystack) ?>">
                                         <td data-label="Collection"><strong class="mono"><?= e($collection['receipt_number']) ?></strong></td>
                                         <td data-label="Driver"><?= e($collection['driver_name']) ?></td>
                                         <td data-label="Taxi unit"><span class="mono"><?= e($collection['taxi_number']) ?></span></td>
@@ -146,7 +234,7 @@ $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
                                             <?php if ($collection['status'] === 'Open'): ?>
                                                 <form class="inline-action-form" method="post" action="/cashier/collections/<?= (int) $collection['id'] ?>/close">
                                                     <?= csrf_field() ?>
-                                                    <input type="hidden" name="return_to" value="/collections">
+                                                    <input type="hidden" name="return_to" value="<?= e($returnToUrl) ?>" data-return-to-input>
                                                     <button class="btn--sm" type="submit">Close</button>
                                                 </form>
                                             <?php else: ?>
@@ -155,12 +243,15 @@ $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
+                                <tr id="ledger-empty-filter" class="ledger-empty-filter" hidden>
+                                    <td colspan="10">No collections match your current filters.</td>
+                                </tr>
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="4">Showing <?= count($collections) ?> collections · <?= $openCollections ?> open · <?= $closedCollections ?> closed</td>
-                                    <td class="td-num"><strong><?= e(money($collectionTotal)) ?></strong></td>
-                                    <td colspan="5">Total recorded</td>
+                                    <td colspan="4" id="collections-summary">Showing <?= count($collections) ?> collections · <?= $openCollections ?> open · <?= $closedCollections ?> closed</td>
+                                    <td class="td-num"><strong id="collections-total"><?= e(money($collectionTotal)) ?></strong></td>
+                                    <td colspan="5">Total recorded (visible)</td>
                                 </tr>
                             </tfoot>
                         </table>

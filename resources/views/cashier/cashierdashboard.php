@@ -6,8 +6,20 @@ $flash       = $flash ?? null;
 $profile     = $profile ?? ['name' => 'Cashier', 'role_label' => 'Cashier', 'initials' => 'CS'];
 $navFlags    = $navFlags ?? ['isAdmin' => false, 'canAccessDashboard' => false, 'canAccessCashier' => true];
 $activeSplit = $activeSplit ?? ['cooperative_percent' => '60.00', 'owner_percent' => '40.00'];
+$filters     = $filters ?? [
+    'dateParam'   => date('Y-m-d'),
+    'dateInput'   => date('Y-m-d'),
+    'isAllDates'  => false,
+    'isToday'     => true,
+    'scopeLabel'  => 'Today',
+    'status'      => 'all',
+    'sort'        => 'newest',
+    'q'           => '',
+    'queryString' => 'date=' . date('Y-m-d'),
+];
 $openCount   = (int) ($summary['openCount'] ?? 0);
 $closedCount = (int) ($summary['closedCount'] ?? 0);
+$returnToUrl = '/cashierdashboard?' . $filters['queryString'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -53,7 +65,7 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
                     </div>
                 </div>
                 <div class="topbar-actions">
-                    <span class="period-label">Active split: <?= e($activeSplit['cooperative_percent']) ?>% / <?= e($activeSplit['owner_percent']) ?>%</span>
+                    <span class="period-label"><?= e($filters['scopeLabel']) ?> · Split <?= e($activeSplit['cooperative_percent']) ?>% / <?= e($activeSplit['owner_percent']) ?>%</span>
                 </div>
             </header>
 
@@ -76,19 +88,10 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
                     <div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e($flash['text']) ?></div>
                 <?php endif; ?>
 
-                <section class="welcome" aria-labelledby="welcome-title">
-                    <div>
-                        <p class="eyebrow">Cashier dashboard</p>
-                        <h2 id="welcome-title">Welcome back, <?= e($profile['name']) ?></h2>
-                        <p class="welcome-copy">Record remittances and keep every taxi ledger balanced before the desk closes.</p>
-                    </div>
-                    <span class="welcome-date"><?= e($todayLabel) ?></span>
-                </section>
-
                 <section class="stats" aria-label="Collection summary">
                     <article class="stat-card">
                         <div class="stat-top">
-                            <span class="stat-label">Collected today</span>
+                            <span class="stat-label"><?= $filters['isToday'] ? 'Collected today' : 'Collected (' . e($filters['scopeLabel']) . ')' ?></span>
                             <span class="stat-icon" aria-hidden="true"><?= icon('banknote') ?></span>
                         </div>
                         <p class="stat-value" id="stat-collected"><?= e(money($summary['totalCollected'])) ?></p>
@@ -132,6 +135,75 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
                             Add payment
                         </button>
                     </div>
+
+                    <div
+                        class="ledger-toolbar"
+                        data-ledger-controls
+                        data-ledger-mode="cashier"
+                        data-ledger-page="/cashierdashboard"
+                        data-today="<?= e(date('Y-m-d')) ?>"
+                        data-date-param="<?= e($filters['dateParam']) ?>"
+                    >
+                        <label class="ledger-search-wrap">
+                            <?= icon('search') ?>
+                            <input
+                                type="search"
+                                class="ledger-search"
+                                placeholder="Search receipt, driver, taxi, owner, or remarks…"
+                                value="<?= e($filters['q']) ?>"
+                                aria-label="Search driver remittances"
+                                data-ledger-search
+                            >
+                        </label>
+
+                        <div class="ledger-toolbar__filters">
+                            <div class="status-pills" role="group" aria-label="Filter by status">
+                                <?php foreach (['all' => 'All', 'Open' => 'Open', 'Closed' => 'Closed'] as $statusVal => $statusLabel): ?>
+                                    <button
+                                        type="button"
+                                        class="status-pill<?= $filters['status'] === $statusVal ? ' is-active' : '' ?>"
+                                        aria-pressed="<?= $filters['status'] === $statusVal ? 'true' : 'false' ?>"
+                                        data-ledger-status="<?= e($statusVal) ?>"
+                                    >
+                                        <?= e($statusLabel) ?>
+                                    </button>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <div class="date-filter-group">
+                                <input
+                                    type="date"
+                                    class="ledger-date-input"
+                                    value="<?= e($filters['dateInput']) ?>"
+                                    aria-label="Filter by collection date"
+                                    data-ledger-date
+                                >
+                                <button
+                                    type="button"
+                                    class="btn btn--sm date-preset-btn<?= $filters['isToday'] ? ' is-active' : '' ?>"
+                                    data-ledger-today
+                                >
+                                    Today
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn--sm date-preset-btn<?= $filters['isAllDates'] ? ' is-active' : '' ?>"
+                                    data-ledger-all-dates
+                                >
+                                    All dates
+                                </button>
+                            </div>
+
+                            <label class="ledger-sort-wrap">
+                                <span class="sr-only">Sort order</span>
+                                <select class="ledger-sort-select" aria-label="Sort ledger" data-ledger-sort>
+                                    <option value="newest"<?= $filters['sort'] === 'newest' ? ' selected' : '' ?>>Newest first</option>
+                                    <option value="oldest"<?= $filters['sort'] === 'oldest' ? ' selected' : '' ?>>Oldest first</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+
                     <div class="table-wrap">
                         <table class="table--payments">
                             <thead>
@@ -149,12 +221,29 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
                             </thead>
                             <tbody id="payment-rows">
                                 <?php if ($collections === []): ?>
-                                    <tr>
-                                        <td colspan="9">No collections recorded for today yet. Click "Add payment" to record one.</td>
+                                    <tr class="ledger-empty-static">
+                                        <td colspan="9">No collections recorded for <?= e(strtolower($filters['scopeLabel'])) ?>. Click "Add payment" to record one.</td>
                                     </tr>
                                 <?php endif; ?>
                                 <?php foreach ($collections as $collection): ?>
-                                    <tr>
+                                    <?php
+                                    $searchHaystack = strtolower(trim(
+                                        $collection['receipt_number'] . ' ' .
+                                        $collection['driver_name'] . ' ' .
+                                        $collection['taxi_number'] . ' ' .
+                                        $collection['plate_number'] . ' ' .
+                                        $collection['owner_name'] . ' ' .
+                                        $collection['remarks']
+                                    ));
+                                    ?>
+                                    <tr
+                                        data-ledger-row
+                                        data-id="<?= (int) $collection['id'] ?>"
+                                        data-date="<?= e($collection['collection_date']) ?>"
+                                        data-status="<?= e($collection['status']) ?>"
+                                        data-amount="<?= e((string) $collection['amount']) ?>"
+                                        data-search="<?= e($searchHaystack) ?>"
+                                    >
                                         <td data-label="Receipt"><strong class="mono"><?= e($collection['receipt_number']) ?></strong></td>
                                         <td data-label="Driver"><strong><?= e($collection['driver_name']) ?></strong></td>
                                         <td data-label="Taxi unit"><span class="mono"><?= e($collection['taxi_number']) ?></span></td>
@@ -171,7 +260,7 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
                                             <?php if ($collection['status'] === 'Open'): ?>
                                                 <form class="inline-action-form" method="post" action="/cashier/collections/<?= (int) $collection['id'] ?>/close">
                                                     <?= csrf_field() ?>
-                                                    <input type="hidden" name="return_to" value="/cashierdashboard">
+                                                    <input type="hidden" name="return_to" value="<?= e($returnToUrl) ?>" data-return-to-input>
                                                     <button class="btn--sm" type="submit">Close</button>
                                                 </form>
                                             <?php else: ?>
@@ -180,12 +269,15 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
+                                <tr id="ledger-empty-filter" class="ledger-empty-filter" hidden>
+                                    <td colspan="9">No collections match your current filters.</td>
+                                </tr>
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="4" id="payment-summary">Showing <?= count($collections) ?> collections today · <?= $openCount ?> open</td>
+                                    <td colspan="4" id="payment-summary">Showing <?= count($collections) ?> collections · <?= $openCount ?> open</td>
                                     <td class="td-num"><strong id="payment-outstanding"><?= e(money($summary['outstanding'])) ?></strong></td>
-                                    <td colspan="4">Total outstanding</td>
+                                    <td colspan="4">Total outstanding (visible)</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -209,7 +301,7 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
             </div>
             <label>
                 Driver
-                <select name="driver_id" required>
+                <select name="driver_id" data-searchable-select data-search-placeholder="Search or select driver…" required>
                     <option value="" disabled selected>Select driver</option>
                     <?php foreach ($drivers as $driver): ?>
                         <option value="<?= (int) $driver['id'] ?>"><?= e($driver['name']) ?></option>
@@ -218,10 +310,14 @@ $closedCount = (int) ($summary['closedCount'] ?? 0);
             </label>
             <label>
                 Taxi unit
-                <select name="taxi_id" id="payment-unit" required>
+                <select name="taxi_id" id="payment-unit" data-searchable-select data-search-placeholder="Search taxi no., plate, or owner…" required>
                     <option value="" disabled selected>Select taxi</option>
                     <?php foreach ($taxis as $taxi): ?>
-                        <option value="<?= (int) $taxi['id'] ?>" data-owner="<?= e($taxi['owner_name']) ?>">
+                        <option
+                            value="<?= (int) $taxi['id'] ?>"
+                            data-owner="<?= e($taxi['owner_name']) ?>"
+                            data-search-terms="<?= e($taxi['taxi_number'] . ' ' . $taxi['plate_number'] . ' ' . $taxi['owner_name']) ?>"
+                        >
                             <?= e($taxi['taxi_number']) ?> (<?= e($taxi['plate_number']) ?>)
                         </option>
                     <?php endforeach; ?>

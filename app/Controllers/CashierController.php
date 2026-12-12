@@ -26,13 +26,17 @@ class CashierController extends Controller
 
     public function cashierdashboard(Request $request): void
     {
-        $session = $request->session();
-        $today   = date('Y-m-d');
+        $filters = $this->readLedgerFilters($request);
 
         $taxis       = $this->taxiModel()->findAllWithOwner();
         $drivers     = $this->driverModel()->findAllOrdered();
-        $collections = $this->collectionModel()->findAllDetailed($today, null, 100);
-        $rawSummary  = $this->collectionModel()->summarizeForDate($today);
+        $collections = $this->collectionModel()->findAllDetailed(
+            $filters['queryDate'],
+            null,
+            250,
+            $filters['sort']
+        );
+        $rawSummary  = $this->collectionModel()->summarizeForDate($filters['queryDate']);
         $activeSplit = $this->splitModel()->getActive() ?? [
             'cooperative_percent' => '60.00',
             'owner_percent'       => '40.00',
@@ -60,14 +64,20 @@ class CashierController extends Controller
             'collections' => $collections,
             'summary'     => $summary,
             'activeSplit' => $activeSplit,
+            'filters'     => $filters,
         ]);
     }
 
     public function collections(Request $request): void
     {
-        $today       = date('Y-m-d');
-        $collections = $this->collectionModel()->findAllDetailed($today, null, 200);
-        $rawSummary  = $this->collectionModel()->summarizeForDate($today);
+        $filters     = $this->readLedgerFilters($request);
+        $collections = $this->collectionModel()->findAllDetailed(
+            $filters['queryDate'],
+            null,
+            250,
+            $filters['sort']
+        );
+        $rawSummary  = $this->collectionModel()->summarizeForDate($filters['queryDate']);
         $activeSplit = $this->splitModel()->getActive() ?? [
             'cooperative_percent' => '60.00',
             'owner_percent'       => '40.00',
@@ -83,6 +93,7 @@ class CashierController extends Controller
             'collections' => $collections,
             'summary'     => $rawSummary,
             'activeSplit' => $activeSplit,
+            'filters'     => $filters,
         ]);
     }
 
@@ -145,16 +156,16 @@ class CashierController extends Controller
         ], $recordedBy);
 
         flash('success', "Recorded collection {$created['receipt_number']} ({$created['taxi_number']} · {$created['driver_name']}).");
-        $this->redirect('/cashierdashboard#pending-payments');
+        $target = $data['collection_date'] === date('Y-m-d')
+            ? '/cashierdashboard#pending-payments'
+            : '/cashierdashboard?date=' . rawurlencode((string) $data['collection_date']) . '#pending-payments';
+        $this->redirect($target);
     }
 
     public function close(Request $request): void
     {
         $id       = (int) $request->param('id', 0);
-        $returnTo = (string) $request->input('return_to', '/cashierdashboard');
-        if (!in_array($returnTo, ['/cashierdashboard', '/collections'], true)) {
-            $returnTo = '/cashierdashboard';
-        }
+        $returnTo = $this->sanitizeReturnUrl((string) $request->input('return_to', '/cashierdashboard'));
 
         if ($id <= 0) {
             flash('error', 'Invalid collection record.');
@@ -180,6 +191,103 @@ class CashierController extends Controller
 
         flash('success', "Collection {$result['receipt_number']} closed cleanly (split snapshot preserved at {$result['cooperative_percent_snapshot']}% / {$result['owner_percent_snapshot']}%).");
         $this->redirect($returnTo);
+    }
+
+    /**
+     * Parse and normalize GET ledger filters shared by Cashier Desk and Collections History.
+     *
+     * @return array{
+     *     dateParam: string,
+     *     dateInput: string,
+     *     queryDate: ?string,
+     *     isAllDates: bool,
+     *     isToday: bool,
+     *     scopeLabel: string,
+     *     status: string,
+     *     sort: string,
+     *     q: string,
+     *     queryString: string
+     * }
+     */
+    private function readLedgerFilters(Request $request): array
+    {
+        $today   = date('Y-m-d');
+        $rawDate = trim((string) $request->input('date', $today));
+
+        if (strtolower($rawDate) === 'all') {
+            $isAllDates = true;
+            $isToday    = false;
+            $queryDate  = null;
+            $dateParam  = 'all';
+            $dateInput  = '';
+            $scopeLabel = 'All dates';
+        } else {
+            $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $rawDate);
+            if ($dt === false || $dt->format('Y-m-d') !== $rawDate) {
+                $rawDate = $today;
+                $dt      = new \DateTimeImmutable($today);
+            }
+            $isAllDates = false;
+            $isToday    = $rawDate === $today;
+            $queryDate  = $rawDate;
+            $dateParam  = $rawDate;
+            $dateInput  = $rawDate;
+            $scopeLabel = $isToday ? 'Today' : $dt->format('M j, Y');
+        }
+
+        $rawStatus = (string) $request->input('status', 'all');
+        $status    = in_array($rawStatus, ['all', 'Open', 'Closed'], true) ? $rawStatus : 'all';
+
+        $rawSort = strtolower((string) $request->input('sort', 'newest'));
+        $sort    = in_array($rawSort, ['newest', 'oldest'], true) ? $rawSort : 'newest';
+
+        $q = trim((string) $request->input('q', ''));
+
+        $params = ['date' => $dateParam];
+        if ($status !== 'all') {
+            $params['status'] = $status;
+        }
+        if ($sort !== 'newest') {
+            $params['sort'] = $sort;
+        }
+        if ($q !== '') {
+            $params['q'] = $q;
+        }
+
+        return [
+            'dateParam'   => $dateParam,
+            'dateInput'   => $dateInput,
+            'queryDate'   => $queryDate,
+            'isAllDates'  => $isAllDates,
+            'isToday'     => $isToday,
+            'scopeLabel'  => $scopeLabel,
+            'status'      => $status,
+            'sort'        => $sort,
+            'q'           => $q,
+            'queryString' => http_build_query($params),
+        ];
+    }
+
+    private function sanitizeReturnUrl(string $raw): string
+    {
+        $parts = parse_url($raw);
+        $path  = is_array($parts) ? (string) ($parts['path'] ?? '') : '';
+
+        if (!in_array($path, ['/cashierdashboard', '/collections'], true)) {
+            $path = '/cashierdashboard';
+        }
+
+        $safeQuery = [];
+        if (is_array($parts) && !empty($parts['query'])) {
+            parse_str($parts['query'], $parsed);
+            foreach (['date', 'status', 'sort', 'q'] as $key) {
+                if (isset($parsed[$key]) && is_string($parsed[$key]) && $parsed[$key] !== '') {
+                    $safeQuery[$key] = $parsed[$key];
+                }
+            }
+        }
+
+        return $safeQuery === [] ? $path : ($path . '?' . http_build_query($safeQuery));
     }
 
     private function buildUserContext(Request $request): array
