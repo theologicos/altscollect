@@ -131,7 +131,7 @@ use App\Core\Vite;
                         <span class="ping" aria-hidden="true"></span>
                     </button>
 
-                    <button class="btn btn--ghost" type="button">Export</button>
+                    <a class="btn btn--ghost" href="/reports/export?type=collections">Export</a>
 
                     <?php if (!empty($isAdmin)): ?>
                         <a class="btn btn--primary" href="/cashierdashboard#pending-payments">
@@ -430,7 +430,7 @@ use App\Core\Vite;
                             <p class="module-sub"><?= (int) $receiptCount ?> receipts issued today · <?= $openReceipts ?> open · <?= $closedReceipts ?> closed · day closes at <?= e($preferences['day_close']) ?></p>
                         </div>
                         <div class="module-actions">
-                            <button class="btn btn--ghost" type="button">Export CSV</button>
+                            <a class="btn btn--ghost" href="/reports/export?type=collections">Export CSV</a>
                             <form class="inline-form" method="post" action="/dashboard/action">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="post_day_close">
@@ -511,15 +511,14 @@ use App\Core\Vite;
                     <div class="module-head">
                         <div>
                             <h2 id="financial-title">Financial Records</h2>
-                            <p class="module-sub">Posted entries for <?= date('F Y') ?> · ledger exports monthly</p>
+                            <p class="module-sub">Posted and pending ledger entries for <?= date('F Y') ?> · live MySQL ledger</p>
                         </div>
                         <div class="module-actions">
-                            <button class="btn btn--ghost" type="button">Download ledger</button>
-                            <form class="inline-form" method="post" action="/dashboard/action">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="new_entry">
-                                <button class="btn btn--primary" type="submit">New entry</button>
-                            </form>
+                            <a class="btn btn--ghost" href="/reports/export?type=financial">Download ledger</a>
+                            <button class="btn btn--primary" type="button" data-open-dialog="create-financial-dialog">
+                                <?= icon('plus') ?>
+                                New entry
+                            </button>
                         </div>
                     </div>
 
@@ -544,19 +543,66 @@ use App\Core\Vite;
                                         <th>Type</th>
                                         <th class="td-num">Amount</th>
                                         <th>Status</th>
+                                        <?php if (!empty($isAdmin)): ?>
+                                            <th class="th-actions"><span class="sr-only">Actions</span></th>
+                                        <?php endif; ?>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <?php foreach ($ledgerEntries as $entry): ?>
+                                <tbody id="financial-table-body">
+                                    <?php if ($ledgerEntries === []): ?>
                                         <tr>
+                                            <td colspan="<?= !empty($isAdmin) ? '7' : '6' ?>">No financial entries recorded for <?= date('F Y') ?> yet.</td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php foreach ($ledgerEntries as $entry): ?>
+                                        <tr data-search-row>
                                             <td data-label="Date"><?= e($entry['date']) ?></td>
-                                            <td data-label="Reference"><strong><?= e($entry['reference']) ?></strong></td>
+                                            <td data-label="Reference">
+                                                <strong><?= e($entry['reference']) ?></strong>
+                                                <?php if (!empty($entry['notes'])): ?>
+                                                    <small><?= e($entry['notes']) ?></small>
+                                                <?php endif; ?>
+                                            </td>
                                             <td data-label="Category"><?= e($entry['category']) ?></td>
                                             <td data-label="Type"><span class="type type--<?= $entry['type'] === 'expense' ? 'out' : 'in' ?>"><?= $entry['type'] === 'expense' ? 'Expense' : 'Income' ?></span></td>
                                             <td class="td-num <?= $entry['amount'] >= 0 ? 'amount-in' : 'amount-out' ?>" data-label="Amount">
                                                 <?= $entry['amount'] >= 0 ? '+' : '−' ?> <?= e(money(abs($entry['amount']))) ?>
                                             </td>
                                             <td data-label="Status"><span class="badge badge--plain <?= e($entry['statusTone']) ?>"><?= e($entry['status']) ?></span></td>
+                                            <?php if (!empty($isAdmin)): ?>
+                                                <td class="td-actions">
+                                                    <div class="row-action-group">
+                                                        <?php if ($entry['status'] === 'Pending'): ?>
+                                                            <form method="post" action="/dashboard/action">
+                                                                <?= csrf_field() ?>
+                                                                <input type="hidden" name="action" value="post_financial_record">
+                                                                <input type="hidden" name="id" value="<?= (int) $entry['id'] ?>">
+                                                                <button class="btn btn--ghost btn--sm" type="submit">Post</button>
+                                                            </form>
+                                                        <?php endif; ?>
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn--ghost btn--sm"
+                                                            data-edit-financial
+                                                            data-id="<?= (int) $entry['id'] ?>"
+                                                            data-date="<?= e($entry['record_date']) ?>"
+                                                            data-reference="<?= e($entry['reference']) ?>"
+                                                            data-category="<?= e($entry['category']) ?>"
+                                                            data-type="<?= e($entry['type']) ?>"
+                                                            data-amount="<?= e((string) $entry['raw_amount']) ?>"
+                                                            data-notes="<?= e((string) ($entry['notes'] ?? '')) ?>"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <form method="post" action="/dashboard/action" data-confirm-delete="ledger entry <?= e($entry['reference']) ?>">
+                                                            <?= csrf_field() ?>
+                                                            <input type="hidden" name="action" value="delete_financial_record">
+                                                            <input type="hidden" name="id" value="<?= (int) $entry['id'] ?>">
+                                                            <button class="btn btn--ghost btn--sm btn--danger-ghost" type="submit">Delete</button>
+                                                        </form>
+                                                    </div>
+                                                </td>
+                                            <?php endif; ?>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>
@@ -570,7 +616,7 @@ use App\Core\Vite;
                     <div class="module-head">
                         <div>
                             <h2 id="reports-title">Reports</h2>
-                            <p class="module-sub">Ready-to-share summaries for operations and finance.</p>
+                            <p class="module-sub">Live database CSV exports for operations and finance.</p>
                         </div>
                     </div>
 
@@ -582,10 +628,9 @@ use App\Core\Vite;
                                 <p><?= e($report['description']) ?></p>
                                 <small class="report-meta"><?= e($report['meta']) ?></small>
                                 <div class="report-actions">
-                                    <!-- TODO(backend): build the report on demand and stream the PDF from this href. -->
-                                    <a class="btn btn--ghost btn--sm" href="/dashboard?report=<?= e(rawurlencode($report['title'])) ?>">
+                                    <a class="btn btn--ghost btn--sm" href="/reports/export?type=<?= e(rawurlencode($report['exportType'])) ?>">
                                         <?= icon('download') ?>
-                                        Download PDF
+                                        Download CSV
                                     </a>
                                 </div>
                             </article>
@@ -936,6 +981,105 @@ use App\Core\Vite;
             <div class="fleet-dialog__foot">
                 <button type="button" class="btn btn--ghost" data-close-dialog="edit-owner-dialog">Cancel</button>
                 <button type="submit" class="btn btn--primary">Update Owner</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ============ Financial Modals (Phase 5) ============ -->
+    <dialog class="fleet-dialog" id="create-financial-dialog" aria-labelledby="create-financial-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="new_entry">
+            <div class="fleet-dialog__head">
+                <h3 id="create-financial-title">New Financial Entry</h3>
+                <button type="button" class="icon-btn" data-close-dialog="create-financial-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="create-fin-date">Date</label>
+                    <input id="create-fin-date" name="record_date" type="date" required value="<?= e(date('Y-m-d')) ?>">
+                </div>
+                <div class="field">
+                    <label for="create-fin-ref">Reference Code</label>
+                    <input id="create-fin-ref" name="reference_code" type="text" required minlength="2" maxlength="50" placeholder="e.g. INV-2205">
+                </div>
+                <div class="field">
+                    <label for="create-fin-cat">Category</label>
+                    <input id="create-fin-cat" name="category" type="text" required minlength="2" maxlength="120" placeholder="e.g. Fuel &amp; lubricants">
+                </div>
+                <div class="field">
+                    <label for="create-fin-type">Entry Type</label>
+                    <select id="create-fin-type" name="entry_type" required>
+                        <option value="income">Income</option>
+                        <option value="expense">Expense</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="create-fin-amount">Amount</label>
+                    <input id="create-fin-amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00">
+                </div>
+                <?php if (!empty($isAdmin)): ?>
+                    <div class="field">
+                        <label for="create-fin-status">Initial Status</label>
+                        <select id="create-fin-status" name="status">
+                            <option value="Pending">Pending (awaiting review)</option>
+                            <option value="Posted">Posted (approved)</option>
+                        </select>
+                    </div>
+                <?php endif; ?>
+                <div class="field">
+                    <label for="create-fin-notes">Notes (Optional)</label>
+                    <input id="create-fin-notes" name="notes" type="text" maxlength="255" placeholder="Details or invoice remarks">
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="create-financial-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Save Entry</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="fleet-dialog" id="edit-financial-dialog" aria-labelledby="edit-financial-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="update_financial_record">
+            <input type="hidden" name="id" id="edit-fin-id" value="">
+            <div class="fleet-dialog__head">
+                <h3 id="edit-financial-title">Edit Financial Entry</h3>
+                <button type="button" class="icon-btn" data-close-dialog="edit-financial-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="edit-fin-date">Date</label>
+                    <input id="edit-fin-date" name="record_date" type="date" required>
+                </div>
+                <div class="field">
+                    <label for="edit-fin-ref">Reference Code</label>
+                    <input id="edit-fin-ref" name="reference_code" type="text" required minlength="2" maxlength="50">
+                </div>
+                <div class="field">
+                    <label for="edit-fin-cat">Category</label>
+                    <input id="edit-fin-cat" name="category" type="text" required minlength="2" maxlength="120">
+                </div>
+                <div class="field">
+                    <label for="edit-fin-type">Entry Type</label>
+                    <select id="edit-fin-type" name="entry_type" required>
+                        <option value="income">Income</option>
+                        <option value="expense">Expense</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="edit-fin-amount">Amount</label>
+                    <input id="edit-fin-amount" name="amount" type="number" min="0.01" step="0.01" required>
+                </div>
+                <div class="field">
+                    <label for="edit-fin-notes">Notes (Optional)</label>
+                    <input id="edit-fin-notes" name="notes" type="text" maxlength="255">
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="edit-financial-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Update Entry</button>
             </div>
         </form>
     </dialog>

@@ -49,7 +49,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
    ```
    *(Or point an Apache VirtualHost `DocumentRoot` to `C:\xampp\htdocs\altscollect\public`; `public/.htaccess` is included for Apache `mod_rewrite`.)*
 
-## Implemented Routes (Phase 4 — Auth, RBAC, Users, Fleet, Split Settings & Collections)
+## Implemented Routes (Phase 5 — Auth, RBAC, Users, Fleet, Split, Collections, Financial Ledger & Reports)
 
 - **Public:**
   - `GET /` — Redirects unauthenticated visitors to `/login`, `cashier` to `/cashierdashboard`, and `fleet_administrator`/`operations_manager` to `/dashboard`.
@@ -61,7 +61,8 @@ Taxi fleet, driver remittance, and collection management system built with a cus
   - `POST /logout` — Invalidates session and redirects to `/login` (CSRF-protected).
   - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` — JSON auth APIs.
 - **Role-Protected Workspaces (Unified Role-Aware Sidebar Shell):**
-  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; live Owners/Taxis/Drivers CRUD, live Daily Collections & Owner aggregates, transactional Day Close & Admin-only Split Configuration).
+  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; live Owners/Taxis/Drivers CRUD, live Daily Collections & Owner aggregates, transactional Day Close, Admin-only Split Configuration, live Financial Records CRUD/posting & CSV Report links).
+  - `GET /reports/export?type={collections|drivers|financial|fleet}` — Authenticated CSV export (`fleet_administrator`, `operations_manager`).
   - `GET /cashierdashboard`, `POST /cashier/collections` — Cashier Desk (`fleet_administrator`, `cashier`).
   - `GET /collections`, `POST /cashier/collections/{id}/close` — Collections History & Printable Official Receipt modal (all 3 staff roles).
   - `GET /users`, `POST /users`, `POST /users/{id}/update`, `POST /users/{id}/status` — Admin Staff User Management UI (`fleet_administrator` only).
@@ -71,6 +72,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
   - `/api/owners*`, `/api/taxis*`, `/api/drivers*` — Fleet Master Data REST APIs (`GET` all staff; `POST`/`PUT` Admin & Ops Manager; `DELETE` Admin only).
   - `GET /api/settings/split` (`Roles::ALL`), `PUT /api/settings/split` (`fleet_administrator` only) — Configurable cooperative/owner split rates with audit history.
   - `GET /api/collections*`, `POST /api/collections`, `PATCH /api/collections/{id}/close`, `POST /api/collections/day-close` — Transactional collections & historical snapshot APIs.
+  - `/api/financial-records*`, `GET /api/reports/summary` — Live ledger CRUD/approval and live JSON report summaries (`fleet_administrator`, `operations_manager`; `PUT`/`PATCH .../post`/`DELETE` Admin only).
 
 ## Documentation & Postman
 

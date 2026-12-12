@@ -125,3 +125,30 @@ Executed via `php -S 127.0.0.1:8088 -t public` backed by live MySQL (`altscollec
   - Closed Collection #1 (`PATCH /api/collections/{id}/close` → `200`): `status = Closed` while preserving original `60.00/40.00` snapshot (`60.01 / 40.00`).
   - Duplicate close → `409 Conflict`; `DELETE /api/taxis/1` while collections reference it → `409 Conflict`; Cashier web `POST /cashier/collections` → `302 /cashierdashboard#pending-payments`.
   - Temporary verification rows removed and default `60/40` split restored cleanly (`users=3, owners=5, taxis=6, drivers=6, split=1, collections=5`, `VERIFICATION_FAILURES=0`).
+
+---
+
+## Phase 5 Verification — Financial Records, Live Ledger & Reports / CSV Exports (Executed Against XAMPP MySQL `127.0.0.1:3306`, `altscollect`)
+
+### 1. Migration, Seeder & phpMyAdmin SQL Import
+- `php bin/migrate.php` (run 1 & run 2): Migrated `009_create_financial_records_table.php`; second run exited cleanly as an idempotent no-op.
+- `php bin/seed.php` (run 1 & run 2): Idempotently seeded `6` sample current-month financial ledger rows (`RC-9620`–`RC-9510`); second run skipped all existing records cleanly.
+- Temporary DB SQL verification (`altscollect_sql_verify`): `database/schema.sql` (2 runs) and `database/seed.sql` (2 runs) verified (`mig_cnt=9, users_cnt=3, owners_cnt=5, taxis_cnt=6, drivers_cnt=6, split_cnt=1, col_cnt=5, fin_cnt=6`), then dropped (`TEMP_DB_CLEANUP=CLEAN`).
+
+### 2. Vite Build & PHP Syntax Lint
+- `npm.cmd run build` (`vite v8.3.8`): Passed in 161 ms, 0 warnings, 11 modules transformed (`dashboard-DUHc38pP.js` 4.50 kB updated).
+- `php -l` across all 67 `.php` files (excluding `vendor`/`node_modules`): **67 / 67 passed (`FAILED=0`)**.
+
+### 3. Live End-to-End Financial API, RBAC, Posting, CSV Export & Dashboard Run (23/23 Checks Passed)
+Executed via `php -S 127.0.0.1:8089 -t public` backed by live MySQL (`altscollect`):
+- **Cashier Role (`cashier@altscollect.local`):** `GET /api/financial-records`, `GET /api/reports/summary`, and `GET /reports/export?type=financial` → `403 Forbidden`.
+- **Operations Manager Role (`ops@altscollect.local`):**
+  - `GET /api/financial-records` → `200`; `POST /api/financial-records` requesting `status: Posted` forced server-side to `Pending` with uppercase `VFY-OPS-01` (`201 Created`).
+  - `PUT /api/financial-records/{id}`, `PATCH /api/financial-records/{id}/post`, and `DELETE /api/financial-records/{id}` → `403 Forbidden`.
+  - `GET /api/reports/summary` → `200`; `GET /reports/export?type=financial` → `200 text/csv` with `=FORMULA_TEST` neutralized to `'=FORMULA_TEST`.
+- **Fleet Administrator (`admin@example.com`):**
+  - Duplicate `reference_code` → `409 Conflict`; invalid `record_date` / negative amount → `422`.
+  - `PUT /api/financial-records/{id}` → `200`; `PATCH /api/financial-records/{id}/post` → `200` (`Posted`); duplicate post → `409`; `DELETE /api/financial-records/{id}` → `200`.
+  - All 4 CSV exports (`collections`, `drivers`, `financial`, `fleet`) → `200 text/csv`; invalid `?type=bogus` → `400`.
+  - `GET /dashboard` → `200` rendering live ledger row `RC-9620`, `/reports/export?type=financial` CSV links, and built `dashboard.js` (`200`).
+  - Temporary `VFY-*` rows deleted cleanly; final DB counts verified (`3,5,6,6,1,5,6`, `VERIFICATION_FAILURES=0`).

@@ -843,6 +843,85 @@
           }
         }
       ]
+    },
+    {
+      "name": "10 - Financial Records & Reports",
+      "item": [
+        {
+          "name": "List Financial Records & Monthly Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/financial-records"
+          }
+        },
+        {
+          "name": "Create Financial Record (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var j = pm.response.json();",
+                  "pm.environment.set('created_financial_id', j.data.record.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"record_date\": \"2026-12-12\",\n  \"reference_code\": \"PM-FIN-901\",\n  \"category\": \"Fuel & lubricants\",\n  \"entry_type\": \"expense\",\n  \"amount\": 450.00,\n  \"status\": \"Pending\",\n  \"notes\": \"Postman ledger verification\"\n}"
+            },
+            "url": "{{base_url}}/api/financial-records"
+          }
+        },
+        {
+          "name": "Post Pending Financial Record (200 — Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "url": "{{base_url}}/api/financial-records/{{created_financial_id}}/post"
+          }
+        },
+        {
+          "name": "Get Reports JSON Summary (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/reports/summary"
+          }
+        },
+        {
+          "name": "Export Collections CSV (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/reports/export?type=collections"
+          }
+        },
+        {
+          "name": "Delete Financial Record (200 — Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "url": "{{base_url}}/api/financial-records/{{created_financial_id}}"
+          }
+        }
+      ]
     }
   ]
 }

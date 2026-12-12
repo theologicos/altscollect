@@ -15,6 +15,7 @@ use App\Core\Database;
 use App\Core\Roles;
 use App\Models\Collection;
 use App\Models\Driver;
+use App\Models\FinancialRecord;
 use App\Models\Owner;
 use App\Models\SplitSetting;
 use App\Models\Taxi;
@@ -222,6 +223,45 @@ if ($existingCollections === 0 && $recorderId !== null) {
     }
 } else {
     echo "Skipped existing collections ({$existingCollections} rows)\n";
+}
+
+$financials       = new FinancialRecord($pdo);
+$opsUser          = $users->findByEmail('ops@altscollect.local');
+$finRecorderId    = $opsUser ? (int) $opsUser['id'] : $adminId;
+$existingFinCount = (int) $pdo->query('SELECT COUNT(*) FROM financial_records')->fetchColumn();
+
+if ($existingFinCount === 0 && $finRecorderId !== null && $adminId !== null) {
+    $today       = date('Y-m-d');
+    $sampleLedg  = [
+        ['ref' => 'RC-9620',  'cat' => 'Fare collections',    'type' => 'income',  'amount' => '12450.00', 'status' => 'Posted',  'notes' => 'Settled fare batch'],
+        ['ref' => 'INV-2201', 'cat' => 'Fuel & lubricants',   'type' => 'expense', 'amount' => '18200.00', 'status' => 'Posted',  'notes' => 'Fleet fuel refill invoice'],
+        ['ref' => 'REM-1142', 'cat' => 'Bank remittance',     'type' => 'income',  'amount' => '38500.00', 'status' => 'Posted',  'notes' => 'Cooperative treasury deposit'],
+        ['ref' => 'WT-0918',  'cat' => 'Vehicle maintenance', 'type' => 'expense', 'amount' => '26480.00', 'status' => 'Pending', 'notes' => 'Transmission servicing quote'],
+        ['ref' => 'ADJ-0217', 'cat' => 'Driver commissions',  'type' => 'expense', 'amount' => '9850.00',  'status' => 'Posted',  'notes' => 'Weekly incentive payout'],
+        ['ref' => 'RC-9510',  'cat' => 'Fare collections',    'type' => 'income',  'amount' => '11930.00', 'status' => 'Posted',  'notes' => 'Prior route receipts'],
+    ];
+
+    foreach ($sampleLedg as $row) {
+        if ($financials->findByReferenceCode($row['ref']) !== null) {
+            continue;
+        }
+        $isPosted = $row['status'] === 'Posted';
+        $created  = $financials->createAndFetch([
+            'record_date'    => $today,
+            'reference_code' => $row['ref'],
+            'category'       => $row['cat'],
+            'entry_type'     => $row['type'],
+            'amount'         => $row['amount'],
+            'status'         => $row['status'],
+            'notes'          => $row['notes'],
+            'recorded_by'    => $finRecorderId,
+            'posted_by'      => $isPosted ? $adminId : null,
+            'posted_at'      => $isPosted ? date('Y-m-d H:i:s') : null,
+        ]);
+        echo "Seeded financial record {$created['reference_code']}: {$created['entry_type']} {$created['amount']} [{$created['status']}]\n";
+    }
+} else {
+    echo "Skipped existing financial records ({$existingFinCount} rows)\n";
 }
 
 echo "Development seed complete.\n";

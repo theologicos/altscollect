@@ -89,6 +89,13 @@
 - **Models & Financial Integrity:** Created `SplitSetting` (integer centavo math + transactional rate history) and `Collection` (**Option A: Snapshot at Creation**, sequential `RC-XXXX` receipts, live aggregates, weekly trend, FK delete guards in `TaxiApiController`/`DriverApiController`/`DashboardController`).
 - **APIs & UI:** Created `SplitSettingApiController`, `CollectionApiController`, live `CashierController` (`store`, `close`), live `DashboardController` (`post_day_close`, `update_split_settings`), Vite-bundled `resources/js/cashier.js` (split preview + printable Official Receipt `<dialog>`), and Dashboard Settings Split card.
 
-## 7. Next Steps — Phase 5
+## 7. Phase 5 — Financial Records, Live Ledger & Reports / CSV Exports (Completed)
 
-- Implement **Financial Records, Live Ledger & Reports/Exports** (`financial_records` migration, PDO model, CRUD/reporting APIs, CSV exports, and remaining Dashboard KPIs/charts).
+- **Migration & SQL Sync:** Added `009_create_financial_records_table.php` (`financial_records` ledger with unique `reference_code`, `entry_type`, `Pending`/`Posted` approval flow, and audit FKs); synced `database/schema.sql`, `database/seed.sql`, and `bin/seed.php` with 6 current-month ledger entries.
+- **Model, Financial API & Reports:** Built `FinancialRecord` PDO model, `FinancialRecordApiController` (`GET/POST` Admin & Ops with Ops forced to `Pending`; `PUT/PATCH .../post/DELETE` Admin only), and `ReportController` (`GET /api/reports/summary` JSON + `GET /reports/export?type={collections|drivers|financial|fleet}` CSV streams with formula-injection neutralization).
+- **Live Dashboard Wiring:** Replaced remaining sample financial cards, ledger table, and report links in `DashboardController`, `dashboard/index.php`, and `dashboard.js` with live MySQL data, Create/Edit modals, Admin Post/Delete controls, and CSV export links.
+
+## 8. Next Steps — Phases 6 & 7
+
+- **Phase 6:** Confirm and update any remaining group member portfolio URLs/roles on the public `/team` directory (`config/team.php`).
+- **Phase 7:** Run final end-to-end Postman QA pass, Apache/XAMPP final checklist, and prepare final repository documentation for review.

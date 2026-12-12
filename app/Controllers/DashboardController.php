@@ -8,6 +8,7 @@ use App\Core\Roles;
 use App\Core\ValidationException;
 use App\Models\Collection;
 use App\Models\Driver;
+use App\Models\FinancialRecord;
 use App\Models\Owner;
 use App\Models\SplitSetting;
 use App\Models\Taxi;
@@ -43,7 +44,8 @@ class DashboardController extends Controller
         private Taxi|\Closure $taxi,
         private Driver|\Closure $driver,
         private Collection|\Closure $collection,
-        private SplitSetting|\Closure $splitSetting
+        private SplitSetting|\Closure $splitSetting,
+        private FinancialRecord|\Closure $financialRecord
     ) {}
 
     /**
@@ -177,28 +179,80 @@ class DashboardController extends Controller
             ['label' => 'Taxis remitted',      'value' => $uniqueTaxisRemitted,                      'type' => 'count'],
         ];
 
-        // Month-to-date financial summary.
+        // Live Phase 5 Financial Records & Report Aggregates from MySQL
+        $currentMonth    = date('Y-m');
+        $financialModel  = $this->financialModel();
+        $finMonthSummary = $financialModel->summarizeMonth($currentMonth);
+        $finRows         = $financialModel->findAllDetailed($currentMonth, null, null, 100);
+
         $financeSummary = [
-            ['tone' => '',                 'label' => 'Gross income (month)', 'amount' => 1612400.00, 'note' => 'Fare, charter, and penalty collections combined.'],
-            ['tone' => '',                 'label' => 'Total expenses',       'amount' => 328100.00,  'note' => 'Fuel, maintenance, salaries, and commissions.'],
-            ['tone' => 'fin-card--primary', 'label' => 'Net income',           'amount' => 1284300.00, 'note' => '18.3% above October at the same period.'],
+            [
+                'tone'   => '',
+                'label'  => 'Posted income (' . date('M Y') . ')',
+                'amount' => $finMonthSummary['gross_income'],
+                'note'   => $finMonthSummary['posted_count'] . ' posted entry/entries this month.',
+            ],
+            [
+                'tone'   => '',
+                'label'  => 'Posted expenses',
+                'amount' => $finMonthSummary['total_expenses'],
+                'note'   => $finMonthSummary['pending_count'] . ' pending entry/entries awaiting approval.',
+            ],
+            [
+                'tone'   => 'fin-card--primary',
+                'label'  => 'Net position (' . date('M Y') . ')',
+                'amount' => $finMonthSummary['net_income'],
+                'note'   => 'Calculated from Posted ledger entries.',
+            ],
         ];
 
-        // TODO(backend): replace with a real ledger query; "amount" < 0 means expense.
-        $ledgerEntries = [
-            ['date' => 'Nov 06, 2026', 'reference' => 'RC-9620',  'category' => 'Fare collections',    'type' => 'income',  'amount' => 12450.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-            ['date' => 'Nov 05, 2026', 'reference' => 'INV-2201', 'category' => 'Fuel & lubricants',   'type' => 'expense', 'amount' => -18200.00, 'status' => 'Posted',  'statusTone' => 'badge--green'],
-            ['date' => 'Nov 05, 2026', 'reference' => 'REM-1142', 'category' => 'Bank remittance',     'type' => 'income',  'amount' => 38500.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-            ['date' => 'Nov 04, 2026', 'reference' => 'WT-0918',  'category' => 'Vehicle maintenance', 'type' => 'expense', 'amount' => -26480.00, 'status' => 'Pending', 'statusTone' => 'badge--amber'],
-            ['date' => 'Nov 03, 2026', 'reference' => 'ADJ-0217', 'category' => 'Driver commissions',  'type' => 'expense', 'amount' => -9850.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-            ['date' => 'Nov 02, 2026', 'reference' => 'RC-9510',  'category' => 'Fare collections',    'type' => 'income',  'amount' => 11930.00,  'status' => 'Posted',  'statusTone' => 'badge--green'],
-        ];
+        $ledgerEntries = array_map(static fn (array $row): array => [
+            'id'          => $row['id'],
+            'record_date' => $row['record_date'],
+            'date'        => $row['date_label'],
+            'reference'   => $row['reference_code'],
+            'category'    => $row['category'],
+            'type'        => $row['entry_type'],
+            'amount'      => $row['signed_amount'],
+            'raw_amount'  => $row['amount'],
+            'status'      => $row['status'],
+            'statusTone'  => $row['status'] === 'Posted' ? 'badge--green' : 'badge--amber',
+            'notes'       => $row['notes'],
+        ], $finRows);
 
         $reports = [
-            ['tone' => 'report-icon--green', 'icon' => 'document', 'title' => 'Daily Collection Report',      'description' => 'Per-unit fare receipts and remittances for a single service day.', 'meta' => 'Generated today at 6:00 AM'],
-            ['tone' => '',                   'icon' => 'users',    'title' => 'Driver Performance Summary',   'description' => 'Trips, revenue share, and penalties per driver for the week.',     'meta' => 'Week ending Nov 1, 2026'],
-            ['tone' => 'report-icon--amber', 'icon' => 'wallet',   'title' => 'Monthly Financial Statement',  'description' => 'Income, expenses, and net position by category.',                  'meta' => 'October 2026 · finished'],
-            ['tone' => '',                   'icon' => 'chart',    'title' => 'Fleet Utilization Report',     'description' => 'Trips, idle time, and maintenance downtime per unit.',             'meta' => 'October 2026 · finished'],
+            [
+                'tone'        => 'report-icon--green',
+                'icon'        => 'document',
+                'title'       => 'Daily Collection Report',
+                'description' => 'Per-unit fare receipts, split snapshots, and remittances.',
+                'meta'        => $receiptCount . ' record(s) today · live CSV export',
+                'exportType'  => 'collections',
+            ],
+            [
+                'tone'        => '',
+                'icon'        => 'users',
+                'title'       => 'Driver Performance Summary',
+                'description' => 'Registered drivers, contact info, and cumulative remitted totals.',
+                'meta'        => $driverCount . ' driver(s) on file · live CSV export',
+                'exportType'  => 'drivers',
+            ],
+            [
+                'tone'        => 'report-icon--amber',
+                'icon'        => 'wallet',
+                'title'       => 'Monthly Financial Statement',
+                'description' => 'Income, expenses, approvals, and category ledger entries.',
+                'meta'        => $finMonthSummary['total_count'] . ' entry/entries in ' . date('F Y'),
+                'exportType'  => 'financial',
+            ],
+            [
+                'tone'        => '',
+                'icon'        => 'chart',
+                'title'       => 'Fleet Utilization Report',
+                'description' => 'Registered taxi units, owner mapping, and remittance volume.',
+                'meta'        => $taxiCount . ' taxi(s) across ' . $ownerCount . ' owner(s)',
+                'exportType'  => 'fleet',
+            ],
         ];
 
         $authUser = $session->get('user', []);
@@ -303,11 +357,14 @@ class DashboardController extends Controller
             'add_owner'        => 'owners',
             'update_owner'     => 'owners',
             'delete_owner'     => 'owners',
-            'new_entry'        => 'financial-records',
-            'save_profile'          => 'settings',
-            'save_preferences'      => 'settings',
-            'update_password'       => 'settings',
-            'update_split_settings' => 'settings',
+            'new_entry'               => 'financial-records',
+            'update_financial_record' => 'financial-records',
+            'post_financial_record'   => 'financial-records',
+            'delete_financial_record' => 'financial-records',
+            'save_profile'            => 'settings',
+            'save_preferences'        => 'settings',
+            'update_password'         => 'settings',
+            'update_split_settings'   => 'settings',
         ];
 
         if (!isset($sectionByAction[$action])) {
@@ -317,20 +374,24 @@ class DashboardController extends Controller
         }
 
         match ($action) {
-            'add_owner'             => $this->handleAddOwner($request),
-            'update_owner'          => $this->handleUpdateOwner($request),
-            'delete_owner'          => $this->handleDeleteOwner($request),
-            'add_taxi'              => $this->handleAddTaxi($request),
-            'update_taxi'           => $this->handleUpdateTaxi($request),
-            'delete_taxi'           => $this->handleDeleteTaxi($request),
-            'add_driver'            => $this->handleAddDriver($request),
-            'update_driver'         => $this->handleUpdateDriver($request),
-            'delete_driver'         => $this->handleDeleteDriver($request),
-            'post_day_close'        => $this->handlePostDayClose($request),
-            'update_split_settings' => $this->handleUpdateSplitSettings($request),
-            'save_profile'          => $this->handleSaveProfile($request),
-            'update_password'       => $this->handleUpdatePassword($request),
-            default                 => $this->handlePlaceholder($action, $sectionByAction[$action]),
+            'add_owner'               => $this->handleAddOwner($request),
+            'update_owner'            => $this->handleUpdateOwner($request),
+            'delete_owner'            => $this->handleDeleteOwner($request),
+            'add_taxi'                => $this->handleAddTaxi($request),
+            'update_taxi'             => $this->handleUpdateTaxi($request),
+            'delete_taxi'             => $this->handleDeleteTaxi($request),
+            'add_driver'              => $this->handleAddDriver($request),
+            'update_driver'           => $this->handleUpdateDriver($request),
+            'delete_driver'           => $this->handleDeleteDriver($request),
+            'post_day_close'          => $this->handlePostDayClose($request),
+            'new_entry'               => $this->handleNewFinancialEntry($request),
+            'update_financial_record' => $this->handleUpdateFinancialRecord($request),
+            'post_financial_record'   => $this->handlePostFinancialRecord($request),
+            'delete_financial_record' => $this->handleDeleteFinancialRecord($request),
+            'update_split_settings'   => $this->handleUpdateSplitSettings($request),
+            'save_profile'            => $this->handleSaveProfile($request),
+            'update_password'         => $this->handleUpdatePassword($request),
+            default                   => $this->handlePlaceholder($action, $sectionByAction[$action]),
         };
     }
 
@@ -880,6 +941,193 @@ class DashboardController extends Controller
         $this->redirect('/dashboard#settings');
     }
 
+    private function handleNewFinancialEntry(Request $request): void
+    {
+        try {
+            $data = $request->validate([
+                'record_date'    => 'required',
+                'reference_code' => 'required|min:2|max:50',
+                'category'       => 'required|min:2|max:120',
+                'entry_type'     => 'required|in:income,expense',
+                'amount'         => 'required|numeric',
+                'status'         => 'in:Pending,Posted',
+                'notes'          => 'max:255',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please provide valid financial entry details.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d', (string) $data['record_date']);
+        if ($dt === false || $dt->format('Y-m-d') !== (string) $data['record_date']) {
+            flash('error', 'Record date must be a valid YYYY-MM-DD date.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $amount = trim((string) $data['amount']);
+        if (!preg_match('/^\d{1,10}(\.\d{1,2})?$/', $amount) || (float) $amount <= 0) {
+            flash('error', 'Amount must be greater than 0.00 (up to 2 decimal places).');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $model   = $this->financialModel();
+        $refCode = strtoupper(trim((string) $data['reference_code']));
+        if ($model->findByReferenceCode($refCode) !== null) {
+            flash('error', "Reference code '{$refCode}' already exists.");
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $authUser = $request->session()->get('user');
+        $userId   = is_array($authUser) ? (int) ($authUser['id'] ?? 0) : 0;
+        $isAdmin  = $this->isCurrentUserAdmin($request);
+        $status   = $isAdmin && ($data['status'] ?? 'Pending') === 'Posted' ? 'Posted' : 'Pending';
+        $isPosted = $status === 'Posted';
+
+        $created = $model->createAndFetch([
+            'record_date'    => $data['record_date'],
+            'reference_code' => $refCode,
+            'category'       => $data['category'],
+            'entry_type'     => $data['entry_type'],
+            'amount'         => number_format((float) $amount, 2, '.', ''),
+            'status'         => $status,
+            'notes'          => isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null,
+            'recorded_by'    => $userId,
+            'posted_by'      => $isPosted ? $userId : null,
+            'posted_at'      => $isPosted ? date('Y-m-d H:i:s') : null,
+        ]);
+
+        if ($created === null) {
+            flash('error', 'Failed to save financial entry.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        flash('success', "Financial entry '{$created['reference_code']}' recorded as {$created['status']}.");
+        $this->redirect('/dashboard#financial-records');
+    }
+
+    private function handleUpdateFinancialRecord(Request $request): void
+    {
+        if (!$this->isCurrentUserAdmin($request)) {
+            flash('error', 'Only Fleet Administrators can edit ledger records.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $id    = (int) $request->input('id', 0);
+        $model = $this->financialModel();
+        if ($id <= 0 || $model->findDetailedById($id) === null) {
+            flash('error', 'Financial record not found.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        try {
+            $data = $request->validate([
+                'record_date'    => 'required',
+                'reference_code' => 'required|min:2|max:50',
+                'category'       => 'required|min:2|max:120',
+                'entry_type'     => 'required|in:income,expense',
+                'amount'         => 'required|numeric',
+                'notes'          => 'max:255',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please review financial record details.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d', (string) $data['record_date']);
+        if ($dt === false || $dt->format('Y-m-d') !== (string) $data['record_date']) {
+            flash('error', 'Record date must be a valid YYYY-MM-DD date.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $amount = trim((string) $data['amount']);
+        if (!preg_match('/^\d{1,10}(\.\d{1,2})?$/', $amount) || (float) $amount <= 0) {
+            flash('error', 'Amount must be greater than 0.00 (up to 2 decimal places).');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $refCode  = strtoupper(trim((string) $data['reference_code']));
+        $refOwner = $model->findByReferenceCode($refCode);
+        if ($refOwner !== null && (int) $refOwner['id'] !== $id) {
+            flash('error', "Another entry already uses reference code '{$refCode}'.");
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $model->update($id, [
+            'record_date'    => $data['record_date'],
+            'reference_code' => $refCode,
+            'category'       => $data['category'],
+            'entry_type'     => $data['entry_type'],
+            'amount'         => number_format((float) $amount, 2, '.', ''),
+            'notes'          => isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null,
+        ]);
+
+        flash('success', "Financial record '{$refCode}' updated.");
+        $this->redirect('/dashboard#financial-records');
+    }
+
+    private function handlePostFinancialRecord(Request $request): void
+    {
+        if (!$this->isCurrentUserAdmin($request)) {
+            flash('error', 'Only Fleet Administrators can post ledger entries.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $id       = (int) $request->input('id', 0);
+        $authUser = $request->session()->get('user');
+        $adminId  = is_array($authUser) ? (int) ($authUser['id'] ?? 0) : 0;
+
+        $result = $id > 0 ? $this->financialModel()->postById($id, $adminId) : null;
+        if ($result === null) {
+            flash('error', 'Financial record not found.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        if (!empty($result['already_posted'])) {
+            flash('info', 'That financial record is already posted.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        flash('success', "Financial record '{$result['reference_code']}' approved and posted.");
+        $this->redirect('/dashboard#financial-records');
+    }
+
+    private function handleDeleteFinancialRecord(Request $request): void
+    {
+        if (!$this->isCurrentUserAdmin($request)) {
+            flash('error', 'Only Fleet Administrators can delete ledger entries.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $id       = (int) $request->input('id', 0);
+        $model    = $this->financialModel();
+        $existing = $id > 0 ? $model->findDetailedById($id) : null;
+
+        if ($existing === null) {
+            flash('error', 'Financial record not found.');
+            $this->redirect('/dashboard#financial-records');
+            return;
+        }
+
+        $model->destroy($id);
+        flash('success', "Financial record '{$existing['reference_code']}' deleted.");
+        $this->redirect('/dashboard#financial-records');
+    }
+
     private function userModel(): User
     {
         if ($this->user instanceof \Closure) {
@@ -932,5 +1180,14 @@ class DashboardController extends Controller
         }
 
         return $this->splitSetting;
+    }
+
+    private function financialModel(): FinancialRecord
+    {
+        if ($this->financialRecord instanceof \Closure) {
+            $this->financialRecord = ($this->financialRecord)();
+        }
+
+        return $this->financialRecord;
     }
 }

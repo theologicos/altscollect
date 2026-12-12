@@ -154,3 +154,47 @@ INNER JOIN `drivers` d ON d.`name` = v.`driver_name`
 WHERE @split_id IS NOT NULL
   AND @cashier_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM `collections`);
+
+-- =============================================================================
+-- Sample Financial Ledger Records (Phase 5 — Idempotent)
+-- =============================================================================
+
+SET @ops_id := COALESCE(
+    (SELECT `id` FROM `users` WHERE `email` = 'ops@altscollect.local' LIMIT 1),
+    @admin_id
+);
+
+INSERT IGNORE INTO `financial_records` (
+    `record_date`,
+    `reference_code`,
+    `category`,
+    `entry_type`,
+    `amount`,
+    `status`,
+    `notes`,
+    `recorded_by`,
+    `posted_by`,
+    `posted_at`
+)
+SELECT
+    CURDATE(),
+    v.`reference_code`,
+    v.`category`,
+    v.`entry_type`,
+    v.`amount`,
+    v.`status`,
+    v.`notes`,
+    @ops_id,
+    CASE WHEN v.`status` = 'Posted' THEN @admin_id ELSE NULL END,
+    CASE WHEN v.`status` = 'Posted' THEN NOW() ELSE NULL END
+FROM (
+    SELECT 'RC-9620'  AS `reference_code`, 'Fare collections'    AS `category`, 'income'  AS `entry_type`, 12450.00 AS `amount`, 'Posted'  AS `status`, 'Settled fare batch'           AS `notes`
+    UNION ALL SELECT 'INV-2201', 'Fuel & lubricants',   'expense', 18200.00, 'Posted',  'Fleet fuel refill invoice'
+    UNION ALL SELECT 'REM-1142', 'Bank remittance',     'income',  38500.00, 'Posted',  'Cooperative treasury deposit'
+    UNION ALL SELECT 'WT-0918',  'Vehicle maintenance', 'expense', 26480.00, 'Pending', 'Transmission servicing quote'
+    UNION ALL SELECT 'ADJ-0217', 'Driver commissions',  'expense',  9850.00, 'Posted',  'Weekly incentive payout'
+    UNION ALL SELECT 'RC-9510',  'Fare collections',    'income',  11930.00, 'Posted',  'Prior route receipts'
+) v
+WHERE @ops_id IS NOT NULL
+  AND @admin_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM `financial_records`);

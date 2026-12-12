@@ -24,8 +24,9 @@
 | `006_create_drivers_table.php` | Creates `drivers` master table (`id`, `name`, `contact_number`, `address`, `application_date`, timestamps). | Applied |
 | `007_create_collection_split_settings_table.php` | Creates `collection_split_settings` with nonnegative/sum-100 CHECK constraints, `updated_by` FK, and initial `60.00 / 40.00` active baseline row. | Applied |
 | `008_create_collections_table.php` | Creates `collections` with `receipt_number` unique key, `split_setting_id` FK, Option A `cooperative_percent_snapshot` / `owner_percent_snapshot`, exact `cooperative_share_amount` / `owner_share_amount`, `Open`/`Closed` status, and audit user FKs. | Applied |
+| `009_create_financial_records_table.php` | Creates `financial_records` ledger table (`id`, `record_date`, unique `reference_code`, `category`, `entry_type`, `amount > 0.00`, `Pending`/`Posted` status, `notes`, `recorded_by` & `posted_by` FKs). | Applied |
 
-*(Existing applied migrations `001`–`006` are never modified or re-run.)*
+*(Existing applied migrations `001`–`008` are never modified or re-run.)*
 
 ---
 
@@ -125,6 +126,10 @@ CLI-only and guarded to `APP_ENV` in `['local', 'development', 'testing']`. Idem
 - **`collection_split_settings`:** Stores versioned percentage configurations (`cooperative_percent`, `owner_percent`, `is_active`, `effective_from`, `updated_by`, `notes`) with `CHECK (cooperative_percent >= 0.00 AND owner_percent >= 0.00)` and `CHECK (cooperative_percent + owner_percent = 100.00)`. Updates run inside a transaction (`is_active = 0` on prior rows, then insert active row).
 - **`collections`:** Stores daily taxi remittance receipts (`receipt_number`, `taxi_id`, `driver_id`, `collection_date`, `amount > 0.00`, `split_setting_id`, `cooperative_percent_snapshot`, `owner_percent_snapshot`, `cooperative_share_amount`, `owner_share_amount`, `status ENUM('Open','Closed')`, `remarks`, `recorded_by`, `closed_at`, `closed_by`). Implements **Option A (Snapshot at Creation)** using integer centavo half-up cooperative share + residual owner share reconciliation.
 
+### `financial_records` (Phase 5)
+
+Stores income and expense ledger entries (`record_date`, unique uppercase `reference_code`, `category`, `entry_type ENUM('income','expense')`, `amount > 0.00`, `status ENUM('Pending','Posted')`, `notes`, `recorded_by`, `posted_by`, `posted_at`). `Operations Manager` submissions are created as `Pending` for `Fleet Administrator` approval (`Posted`), and monthly gross/expense/net KPIs compute from `Posted` rows.
+
 ---
 
 ## phpMyAdmin SQL Import (`database/schema.sql` & `database/seed.sql`)
@@ -134,12 +139,6 @@ If you prefer importing via **phpMyAdmin** instead of running CLI migrations:
 1. Open phpMyAdmin (`http://localhost/phpmyadmin`) → **Import** tab.
 2. Import [database/schema.sql](../database/schema.sql) first:
    - Creates the `altscollect` database (`utf8mb4_unicode_ci`) if absent.
-   - Creates `migrations`, `users`, `owners`, `taxis`, `drivers`, `collection_split_settings`, and `collections` matching `001`–`008`.
-   - Records `001`–`008` in `migrations` (`INSERT IGNORE`) so later `php bin/migrate.php` runs do not re-execute applied steps.
-3. Optional (local development / XAMPP only): Import [database/seed.sql](../database/seed.sql) second to idempotently insert the 3 local dev accounts, 5 owners, 6 taxis, 6 drivers, `60.00/40.00` split setting, and 5 sample collections.
-
----
-
-## Planned Tables (Phase 5 — Not Yet Migrated)
-
-- **Phase 5 (Financial Ledger):** `financial_records`
+   - Creates `migrations`, `users`, `owners`, `taxis`, `drivers`, `collection_split_settings`, `collections`, and `financial_records` matching `001`–`009`.
+   - Records `001`–`009` in `migrations` (`INSERT IGNORE`) so later `php bin/migrate.php` runs do not re-execute applied steps.
+3. Optional (local development / XAMPP only): Import [database/seed.sql](../database/seed.sql) second to idempotently insert the 3 local dev accounts, 5 owners, 6 taxis, 6 drivers, `60.00/40.00` split setting, 5 sample collections, and 6 sample financial records.

@@ -126,11 +126,25 @@
     var globalSearch = document.querySelector('.topbar input[name="q"]');
     if (globalSearch) {
         globalSearch.addEventListener('input', function () {
-            ['taxi-table-body', 'driver-table-body', 'owner-table-body'].forEach(function (tbodyId) {
+            ['taxi-table-body', 'driver-table-body', 'owner-table-body', 'financial-table-body'].forEach(function (tbodyId) {
                 filterTbody(document.getElementById(tbodyId), globalSearch.value);
             });
         });
     }
+
+    // Edit Financial Entry modal prefill
+    document.querySelectorAll('[data-edit-financial]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('edit-fin-id').value = btn.getAttribute('data-id') || '';
+            document.getElementById('edit-fin-date').value = btn.getAttribute('data-date') || '';
+            document.getElementById('edit-fin-ref').value = btn.getAttribute('data-reference') || '';
+            document.getElementById('edit-fin-cat').value = btn.getAttribute('data-category') || '';
+            document.getElementById('edit-fin-type').value = btn.getAttribute('data-type') || 'income';
+            document.getElementById('edit-fin-amount').value = btn.getAttribute('data-amount') || '';
+            document.getElementById('edit-fin-notes').value = btn.getAttribute('data-notes') || '';
+            openDialogById('edit-financial-dialog');
+        });
+    });
 
     // Auto-sync Cooperative + Owner split inputs to 100.00 in Dashboard Settings
     var coopInput = document.getElementById('split-coop-percent');

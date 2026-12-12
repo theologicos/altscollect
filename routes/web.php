@@ -3,6 +3,7 @@
 use App\Controllers\Api\AuthApiController;
 use App\Controllers\Api\CollectionApiController;
 use App\Controllers\Api\DriverApiController;
+use App\Controllers\Api\FinancialRecordApiController;
 use App\Controllers\Api\HealthController;
 use App\Controllers\Api\OwnerApiController;
 use App\Controllers\Api\ProfileApiController;
@@ -13,6 +14,7 @@ use App\Controllers\AuthController;
 use App\Controllers\CashierController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
+use App\Controllers\ReportController;
 use App\Controllers\TeamController;
 use App\Controllers\UserController;
 use App\Core\Roles;
@@ -41,6 +43,10 @@ $router->post('/dashboard/action', [DashboardController::class, 'handle'], [
     AuthMiddleware::class,
     [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
     CsrfMiddleware::class,
+]);
+$router->get('/reports/export', [ReportController::class, 'exportCsv'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
 ]);
 
 // Cashier workspace & shared collections view
@@ -238,4 +244,38 @@ $router->post('/api/collections/day-close', [CollectionApiController::class, 'da
     AuthMiddleware::class,
     [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
     CsrfMiddleware::class,
+]);
+
+// Phase 5: Financial Records & Live Report Summary APIs
+$router->get('/api/financial-records', [FinancialRecordApiController::class, 'index'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+]);
+$router->get('/api/financial-records/{id}', [FinancialRecordApiController::class, 'show'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+]);
+$router->post('/api/financial-records', [FinancialRecordApiController::class, 'store'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+    CsrfMiddleware::class,
+]);
+$router->put('/api/financial-records/{id}', [FinancialRecordApiController::class, 'update'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+$router->patch('/api/financial-records/{id}/post', [FinancialRecordApiController::class, 'post'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+$router->delete('/api/financial-records/{id}', [FinancialRecordApiController::class, 'destroy'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+$router->get('/api/reports/summary', [ReportController::class, 'summary'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
 ]);

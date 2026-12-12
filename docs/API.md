@@ -33,6 +33,9 @@
 | `POST /api/collections`, `POST /cashier/collections` | `401` | Allow | `403` | Allow |
 | `PATCH /api/collections/{id}/close`, `POST /cashier/collections/{id}/close` | `401` | Allow | Allow | Allow |
 | `POST /api/collections/day-close` | `401` | `403` | Allow | Allow |
+| `GET /api/financial-records*`, `POST /api/financial-records` | `401` | `403` | Allow (`Pending` only) | Allow |
+| `PUT /api/financial-records/{id}`, `PATCH .../post`, `DELETE .../id` | `401` | `403` | `403` | Allow |
+| `GET /api/reports/summary`, `GET /reports/export` | `401` | `403` | Allow | Allow |
 
 ---
 
@@ -183,3 +186,21 @@ All endpoints require `AuthMiddleware`. Read endpoints (`GET`) allow all 3 staff
 - `POST /api/collections` (`[Roles::FLEET_ADMIN, Roles::CASHIER]`, `CsrfMiddleware`) — Body: `{"taxi_id": 1, "driver_id": 1, "amount": 100.01, "collection_date": "2026-12-12", "status": "Open", "remarks": "..."}`. Derives `recorded_by` from session, locks active split row inside transaction, computes exact integer centavo shares (`cooperative_share_amount + owner_share_amount === amount`), assigns sequential `RC-XXXX` receipt (`201 Created`).
 - `PATCH /api/collections/{id}/close` (`Roles::ALL`, `CsrfMiddleware`) — Finalizes an `Open` collection (`200 OK`, preserves creation-time snapshot amounts) or returns `409 Conflict` if already `Closed`.
 - `POST /api/collections/day-close` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`, `CsrfMiddleware`) — Body: `{"date": "2026-12-12"}` (defaults to today); closes all `Open` records for that date transactionally and returns `closed_count`.
+
+---
+
+## Financial Records & Reports APIs (Phase 5)
+
+### Financial Ledger (`/api/financial-records`)
+
+- `GET /api/financial-records` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`, optional `?month=YYYY-MM`, `?type=income|expense`, `?status=Pending|Posted`) — Returns `records` and monthly `summary` (`gross_income`, `total_expenses`, `net_income`, `posted_count`, `pending_count`).
+- `GET /api/financial-records/{id}` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`) — Returns single entry (`400` / `404`).
+- `POST /api/financial-records` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`, `CsrfMiddleware`) — Body: `{"record_date": "2026-12-12", "reference_code": "INV-9001", "category": "Fuel", "entry_type": "expense", "amount": 500.00, "status": "Posted", "notes": "..."}`. Operations Manager entries are always forced to `Pending`; only Fleet Administrator can create as `Posted`. Returns `201 Created`, `409` on duplicate `reference_code`, `422` on invalid input.
+- `PUT /api/financial-records/{id}` (`[Roles::FLEET_ADMIN]`, `CsrfMiddleware`) — Updates entry (`200`, `403`, `404`, `409`, `422`).
+- `PATCH /api/financial-records/{id}/post` (`[Roles::FLEET_ADMIN]`, `CsrfMiddleware`) — Approves/posts a `Pending` entry transactionally (`200`), or returns `409` if already `Posted`.
+- `DELETE /api/financial-records/{id}` (`[Roles::FLEET_ADMIN]`, `CsrfMiddleware`) — Deletes ledger entry (`200`, `403`, `404`).
+
+### Reports & CSV Exports
+
+- `GET /api/reports/summary` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`) — Returns JSON report payloads (`daily_collections`, `driver_performance`, `monthly_financial_statement`, `fleet_utilization`).
+- `GET /reports/export?type={collections|drivers|financial|fleet}` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`) — Streams downloadable `text/csv` report with CSV formula-injection neutralization (`400` on invalid `type`, `403` for Cashier).
