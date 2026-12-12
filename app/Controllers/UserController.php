@@ -38,11 +38,34 @@ class UserController extends Controller
             }
         }
 
+        $currentUser = $session->get('user', []);
+        $adminId     = is_array($currentUser) ? (int) ($currentUser['id'] ?? 0) : 0;
+        $liveAdmin   = $adminId > 0 ? $this->userModel()->findPublicById($adminId) : null;
+        if ($liveAdmin !== null) {
+            $session->put('user', $liveAdmin);
+            $currentUser = $liveAdmin;
+        }
+
+        $name           = (string) ($currentUser['name'] ?? 'Administrator');
+        $role           = (string) ($currentUser['role'] ?? Roles::FLEET_ADMIN);
+        $roleLabel      = (string) ($currentUser['role_label'] ?? Roles::label($role));
+        $sidebarProfile = [
+            'name'       => $name,
+            'role'       => $role,
+            'role_label' => $roleLabel,
+            'initials'   => mb_strimwidth(str_replace(' ', '', $name), 0, 2) ?: 'AD',
+        ];
+        $sidebarCounts = [
+            'users' => (string) $counts['total'],
+        ];
+
         $this->view('users/index', [
-            'staff'       => $staff,
-            'counts'      => $counts,
-            'roleLabels'  => Roles::labels(),
-            'currentUser' => $session->get('user', []),
+            'staff'          => $staff,
+            'counts'         => $counts,
+            'roleLabels'     => Roles::labels(),
+            'currentUser'    => $currentUser,
+            'sidebarProfile' => $sidebarProfile,
+            'sidebarCounts'  => $sidebarCounts,
             'flash'       => takeFlash(),
             'errors'      => $session->getFlash('errors', []),
             'old'         => $session->getFlash('old', []),

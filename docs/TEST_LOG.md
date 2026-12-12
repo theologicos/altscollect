@@ -152,3 +152,24 @@ Executed via `php -S 127.0.0.1:8089 -t public` backed by live MySQL (`altscollec
   - All 4 CSV exports (`collections`, `drivers`, `financial`, `fleet`) → `200 text/csv`; invalid `?type=bogus` → `400`.
   - `GET /dashboard` → `200` rendering live ledger row `RC-9620`, `/reports/export?type=financial` CSV links, and built `dashboard.js` (`200`).
   - Temporary `VFY-*` rows deleted cleanly; final DB counts verified (`3,5,6,6,1,5,6`, `VERIFICATION_FAILURES=0`).
+
+---
+
+## Phases 6 & 7 Final QA — Shared Sidebar, Mobile CSS, `/team` & Full Regression (Executed Against XAMPP MySQL `127.0.0.1:3306`, `altscollect`)
+
+### 1. Vite Build, PHP Syntax Lint & Temporary SQL Import
+- `npm.cmd run build` (`vite v8.3.8`): Passed in 176 ms, 0 warnings, 11 modules transformed (`users-C_byy7e6.css` 28.35 kB, `dashboard-jK7_CjCT.css` 22.13 kB, `cashier-2S2L9-M2.css` 15.26 kB).
+- `php -l` across all 68 `.php` files (excluding `vendor`/`node_modules`): **68 / 68 passed (`FAILED=0`)**.
+- Temporary DB SQL verification (`altscollect_sql_verify`): `database/schema.sql` (2 runs) and `database/seed.sql` (2 runs) passed (`mig_cnt=9, users_cnt=3, owners_cnt=5, taxis_cnt=6, drivers_cnt=6, split_cnt=1, col_cnt=5, fin_cnt=6`, `TEMP_DB_CLEANUP=CLEAN`).
+
+### 2. Live End-to-End Cross-Role Sidebar, `/team`, CSS Bundle & API Regression (24/24 Checks Passed)
+Executed via `php -S 127.0.0.1:8090 -t public` backed by live MySQL (`altscollect`):
+- **Public `/team` & Auth Redirect Awareness:**
+  - Guest `GET /team` → `200`, Johan's `https://johan-resume.page.gd` link with `target="_blank" rel="noopener noreferrer"`, and `Sign in` CTA; `GET /api/health` → `200`.
+  - Signed-in `Cashier` `GET /team` → `200` linking to `/cashierdashboard` (`Cashier Desk`) with zero `/dashboard` links.
+- **Unified `#app-sidebar` Across All 3 Roles & 4 Views:**
+  - `Fleet Administrator`: `/dashboard`, `/users`, `/cashierdashboard`, `/collections` all render identical `#app-sidebar` (`aria-controls="app-sidebar"`, `#overview`, `/users`, `/cashierdashboard`, `/collections`, `/team`).
+  - `Operations Manager`: `/dashboard` & `/collections` render `#app-sidebar` with `/collections` & `/team` and omit `/users` & `/cashierdashboard`.
+  - `Cashier`: `/cashierdashboard` & `/collections` render `#app-sidebar` with `/cashierdashboard`, `/collections`, `/team` and omit `/dashboard` & `/users`.
+  - `/users` renders `body.users-page` and `data-label` table cells; served `users-*.css` (`200`) includes `.users-page` visibility override; served `cashier-*.css` (`200`) includes `.nav-label` and `.nav-count`.
+- **Full API & DB Regression Smoke:** `GET /api/auth/me`, `/api/users`, `/api/owners`, `/api/taxis`, `/api/drivers`, `/api/settings/split`, `/api/collections`, `/api/financial-records`, `/api/reports/summary` all returned `200` (`success: true`); `/reports/export?type=collections` returned `200 text/csv`; seeded DB counts verified (`3,5,6,6,1,5,6`, `VERIFICATION_FAILURES=0`).

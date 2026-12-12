@@ -35,70 +35,26 @@ use App\Core\Vite;
     <div class="dashboard">
         <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
-        <!-- ============ Sidebar ============ -->
-        <aside class="sidebar" id="dashboard-sidebar" aria-label="Dashboard navigation" data-nav-drawer>
-            <div class="sidebar-top">
-                <a class="brand" href="#overview" aria-label="ALTSCOLLECT dashboard home">
-                    <span class="brand-mark" aria-hidden="true">A</span>
-                    ALTSCOLLECT
-                </a>
-                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
-                    <?= icon('close') ?>
-                </button>
-            </div>
-
-            <nav class="nav" aria-label="Dashboard modules">
-                <a class="nav-link is-active" href="#overview">
-                    <?= icon('grid', 'nav-icon') ?>
-                    Overview
-                </a>
-
-                <?php foreach (['menu' => 'Menu', 'system' => 'System'] as $navGroup => $navLabel): ?>
-                    <p class="nav-label"><?= e($navLabel) ?></p>
-                    <?php foreach ($modules as $module): ?>
-                        <?php if ($module['group'] !== $navGroup) continue; ?>
-                        <a class="nav-link" href="#<?= e($module['id']) ?>">
-                            <?= icon($module['icon'], 'nav-icon') ?>
-                            <?= e($module['label']) ?>
-                            <?php if ($module['count'] !== ''): ?>
-                                <span class="nav-count"><?= e($module['count']) ?></span>
-                            <?php endif; ?>
-                        </a>
-                    <?php endforeach; ?>
-                <?php endforeach; ?>
-                <?php if (!empty($isAdmin)): ?>
-                    <a class="nav-link" href="/users">
-                        <?= icon('users', 'nav-icon') ?>
-                        Staff Users
-                        <?php if (!empty($userCount)): ?>
-                            <span class="nav-count"><?= e((string) $userCount) ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <a class="nav-link" href="/cashierdashboard">
-                        <?= icon('banknote', 'nav-icon') ?>
-                        Cashier Desk
-                    </a>
-                <?php endif; ?>
-                <a class="nav-link" href="/collections">
-                    <?= icon('document', 'nav-icon') ?>
-                    Collections History
-                </a>
-            </nav>
-
-            <div class="sidebar-user">
-                <span class="avatar" aria-hidden="true"><?= e(mb_strimwidth(str_replace(' ', '', $profile['name']), 0, 2)) ?></span>
-                <span class="user-meta">
-                    <strong><?= e($profile['name']) ?></strong>
-                    <small><?= e((string) ($profile['role_label'] ?? $profile['role'])) ?></small>
-                </span>
-                <form class="logout-form" method="post" action="/logout">
-                    <?= csrf_field() ?>
-                    <button class="icon-btn icon-btn--light" type="submit" aria-label="Sign out">
-                        <?= icon('logout') ?>
-                    </button>
-                </form>
-            </div>
-        </aside>
+        <!-- ============ Shared Sidebar ============ -->
+        <?php
+        $activePage     = 'dashboard';
+        $sidebarId      = 'app-sidebar';
+        $sidebarProfile = [
+            'name'       => $profile['name'],
+            'role'       => $profile['role'],
+            'role_label' => (string) ($profile['role_label'] ?? $profile['role']),
+            'initials'   => mb_strimwidth(str_replace(' ', '', $profile['name']), 0, 2) ?: 'ST',
+        ];
+        $moduleCounts  = array_column($modules, 'count', 'id');
+        $sidebarCounts = [
+            'taxis'       => (string) ($moduleCounts['taxi-management'] ?? ''),
+            'drivers'     => (string) ($moduleCounts['driver-management'] ?? ''),
+            'owners'      => (string) ($moduleCounts['owners'] ?? ''),
+            'collections' => (string) ($moduleCounts['daily-collections'] ?? ''),
+            'users'       => !empty($userCount) ? (string) $userCount : '',
+        ];
+        require VIEWS_PATH . '/partials/sidebar.php';
+        ?>
 
         <!-- ============ Workspace ============ -->
         <div class="workspace">
@@ -109,7 +65,7 @@ use App\Core\Vite;
                         type="button"
                         aria-label="Open navigation menu"
                         aria-expanded="false"
-                        aria-controls="dashboard-sidebar"
+                        aria-controls="app-sidebar"
                         data-nav-toggle
                     >
                         <?= icon('menu') ?>
@@ -151,6 +107,11 @@ use App\Core\Vite;
                 <?php foreach ($modules as $module): ?>
                     <a class="quick-pill" href="#<?= e($module['id']) ?>"><?= e($module['label']) ?></a>
                 <?php endforeach; ?>
+                <?php if (!empty($isAdmin)): ?>
+                    <a class="quick-pill" href="/users">Staff Users</a>
+                    <a class="quick-pill" href="/cashierdashboard">Cashier Desk</a>
+                <?php endif; ?>
+                <a class="quick-pill" href="/collections">Collections History</a>
             </nav>
 
             <main class="content">

@@ -25,10 +25,10 @@ The **Development Team** page (`/team`) presents the AltsCollect project team in
 
 ## 3. Route and Navigation Implementation
 
-- **Public Route:** `GET /team` (accessible without signing in; checks `$_SESSION['user']` only to show a `Dashboard` link instead of `Sign in` when already authenticated).
+- **Public Route:** `GET /team` (accessible without signing in; checks `$_SESSION['user']` only to show a role-aware home link — `Cashier Desk` (`/cashierdashboard`) for Cashiers or `Dashboard` (`/dashboard`) for Fleet Admin / Ops Manager — instead of `Sign in` when already authenticated).
 - **Navigation Entry Points:**
-  - Direct link on `/login` (`Meet Our Development Team`)
-  - Header & footer navigation on `/team` link to `/login` (or `/dashboard` when signed in); public `/register` links were removed per the administrator-created account policy.
+  - Direct link on `/login` (`Meet Our Development Team`) and inside the shared authenticated sidebar (`System -> Development Team`)
+  - Header & footer navigation on `/team` link to `/login` (or role-aware home path when signed in); public `/register` links were removed per the administrator-created account policy.
 
 ## 4. Configuring Team Members & Portfolio URLs
 

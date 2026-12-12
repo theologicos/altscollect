@@ -1577,6 +1577,7 @@ form {
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 6px;
 }
 
@@ -1623,6 +1624,8 @@ dialog.fleet-dialog {
     padding: 0;
     max-width: 480px;
     width: calc(100% - 32px);
+    max-height: 90dvh;
+    overflow-y: auto;
     background: #ffffff;
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
     color: var(--ink);
@@ -1683,6 +1686,25 @@ dialog.fleet-dialog::backdrop {
     padding: 14px 20px;
     border-top: 1px solid var(--border);
     background: #f8fafc;
+}
+
+@media (max-width: 700px) {
+    .topbar {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .topbar-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 520px) {
+    .topbar-actions .btn {
+        min-height: 44px;
+    }
 }
 
 

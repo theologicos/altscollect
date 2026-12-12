@@ -29,88 +29,23 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
     <?= Vite::devClient() ?>
     <link rel="stylesheet" href="<?= e(Vite::asset('resources/css/users.css')) ?>">
 </head>
-<body>
+<body class="users-page">
     <div class="dashboard">
         <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
         <!-- ============ Shared Sidebar ============ -->
-        <aside class="sidebar" id="dashboard-sidebar" aria-label="Workspace navigation" data-nav-drawer>
-            <div class="sidebar-top">
-                <a class="brand" href="/dashboard#overview" aria-label="ALTSCOLLECT dashboard home">
-                    <span class="brand-mark" aria-hidden="true">A</span>
-                    ALTSCOLLECT
-                </a>
-                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
-                    <?= icon('close') ?>
-                </button>
-            </div>
-
-            <nav class="nav" aria-label="Workspace modules">
-                <a class="nav-link" href="/dashboard#overview">
-                    <?= icon('grid', 'nav-icon') ?>
-                    Overview
-                </a>
-
-                <p class="nav-label">Menu</p>
-                <a class="nav-link" href="/dashboard#taxi-management">
-                    <?= icon('car', 'nav-icon') ?>
-                    Taxi Management
-                </a>
-                <a class="nav-link" href="/dashboard#driver-management">
-                    <?= icon('users', 'nav-icon') ?>
-                    Driver Management
-                </a>
-                <a class="nav-link" href="/dashboard#owners">
-                    <?= icon('building', 'nav-icon') ?>
-                    Owners
-                </a>
-                <a class="nav-link" href="/dashboard#daily-collections">
-                    <?= icon('banknote', 'nav-icon') ?>
-                    Daily Collections
-                </a>
-                <a class="nav-link" href="/dashboard#financial-records">
-                    <?= icon('wallet', 'nav-icon') ?>
-                    Financial Records
-                </a>
-                <a class="nav-link" href="/dashboard#reports">
-                    <?= icon('document', 'nav-icon') ?>
-                    Reports
-                </a>
-
-                <p class="nav-label">System</p>
-                <a class="nav-link" href="/dashboard#settings">
-                    <?= icon('gear', 'nav-icon') ?>
-                    Settings
-                </a>
-                <a class="nav-link is-active" href="/users" aria-current="page">
-                    <?= icon('users', 'nav-icon') ?>
-                    Staff Users
-                    <span class="nav-count"><?= e((string) $counts['total']) ?></span>
-                </a>
-                <a class="nav-link" href="/cashierdashboard">
-                    <?= icon('banknote', 'nav-icon') ?>
-                    Cashier Desk
-                </a>
-                <a class="nav-link" href="/collections">
-                    <?= icon('document', 'nav-icon') ?>
-                    Collections History
-                </a>
-            </nav>
-
-            <div class="sidebar-user">
-                <span class="avatar" aria-hidden="true"><?= e($initials) ?></span>
-                <span class="user-meta">
-                    <strong><?= e($adminName) ?></strong>
-                    <small><?= e($adminRole) ?></small>
-                </span>
-                <form class="logout-form" method="post" action="/logout">
-                    <?= csrf_field() ?>
-                    <button class="icon-btn icon-btn--light" type="submit" aria-label="Sign out">
-                        <?= icon('logout') ?>
-                    </button>
-                </form>
-            </div>
-        </aside>
+        <?php
+        $activePage = 'users';
+        $sidebarId  = 'app-sidebar';
+        $sidebarProfile ??= [
+            'name'       => $adminName,
+            'role'       => (string) ($currentUser['role'] ?? Roles::FLEET_ADMIN),
+            'role_label' => $adminRole,
+            'initials'   => $initials,
+        ];
+        $sidebarCounts ??= ['users' => (string) $counts['total']];
+        require VIEWS_PATH . '/partials/sidebar.php';
+        ?>
 
         <!-- ============ Workspace ============ -->
         <div class="workspace">
@@ -121,7 +56,7 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
                         type="button"
                         aria-label="Open navigation menu"
                         aria-expanded="false"
-                        aria-controls="dashboard-sidebar"
+                        aria-controls="app-sidebar"
                         data-nav-toggle
                     >
                         <?= icon('menu') ?>
@@ -212,7 +147,7 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
                                     $isActive = (bool) $member['is_active'];
                                     ?>
                                     <tr>
-                                        <td>
+                                        <td data-label="Staff Member">
                                             <div class="staff-identity">
                                                 <strong>
                                                     <?= e($member['name']) ?>
@@ -223,19 +158,19 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
                                                 <span>@<?= e($member['username']) ?></span>
                                             </div>
                                         </td>
-                                        <td><?= e($member['email']) ?></td>
-                                        <td>
+                                        <td data-label="Email"><?= e($member['email']) ?></td>
+                                        <td data-label="Role">
                                             <span class="role-badge role-badge--<?= e($member['role']) ?>">
                                                 <?= e($member['role_label']) ?>
                                             </span>
                                         </td>
-                                        <td>
+                                        <td data-label="Status">
                                             <span class="status-badge status-badge--<?= $isActive ? 'active' : 'inactive' ?>">
                                                 <?= $isActive ? 'Active' : 'Deactivated' ?>
                                             </span>
                                         </td>
-                                        <td><?= e((string) ($member['created_by_name'] ?? 'System / CLI')) ?></td>
-                                        <td>
+                                        <td data-label="Created By"><?= e((string) ($member['created_by_name'] ?? 'System / CLI')) ?></td>
+                                        <td data-label="Actions">
                                             <div class="row-actions">
                                                 <button
                                                     type="button"

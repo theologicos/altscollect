@@ -27,64 +27,13 @@ $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
     <div class="dashboard">
         <div class="nav-backdrop" data-nav-backdrop hidden></div>
 
-        <aside class="sidebar" id="cashier-sidebar" aria-label="Workspace navigation" data-nav-drawer>
-            <div class="sidebar-top">
-                <a class="brand" href="<?= !empty($navFlags['canAccessDashboard']) ? '/dashboard' : '/cashierdashboard' ?>" aria-label="ALTSCOLLECT home">
-                    <span class="brand-mark" aria-hidden="true">A</span>
-                    <span class="brand-text">
-                        ALTSCOLLECT
-                        <small>Collections desk</small>
-                    </span>
-                </a>
-                <button class="icon-btn icon-btn--light sidebar-close" type="button" aria-label="Close navigation menu" data-nav-close>
-                    <?= icon('close') ?>
-                </button>
-            </div>
-
-            <nav class="nav" aria-label="Workspace navigation">
-                <?php if (!empty($navFlags['canAccessDashboard'])): ?>
-                    <p class="nav-label">Fleet Workspace</p>
-                    <a class="nav-link" href="/dashboard">
-                        <?= icon('grid', 'nav-icon') ?>
-                        Fleet Dashboard
-                    </a>
-                <?php endif; ?>
-
-                <p class="nav-label">Cashier Modules</p>
-                <?php if (!empty($navFlags['canAccessCashier'])): ?>
-                    <a class="nav-link" href="/cashierdashboard">
-                        <?= icon('banknote', 'nav-icon') ?>
-                        Cashier Desk
-                    </a>
-                <?php endif; ?>
-                <a class="nav-link is-active" href="/collections" aria-current="page">
-                    <?= icon('document', 'nav-icon') ?>
-                    Collections History
-                </a>
-
-                <?php if (!empty($navFlags['isAdmin'])): ?>
-                    <p class="nav-label">Administration</p>
-                    <a class="nav-link" href="/users">
-                        <?= icon('users', 'nav-icon') ?>
-                        Staff Users
-                    </a>
-                <?php endif; ?>
-            </nav>
-
-            <div class="sidebar-user">
-                <span class="avatar" aria-hidden="true"><?= e($profile['initials']) ?></span>
-                <span class="user-meta">
-                    <strong><?= e($profile['name']) ?></strong>
-                    <small><?= e($profile['role_label']) ?></small>
-                </span>
-                <form class="logout-form" method="post" action="/logout">
-                    <?= csrf_field() ?>
-                    <button class="icon-btn icon-btn--light" type="submit" aria-label="Sign out">
-                        <?= icon('logout') ?>
-                    </button>
-                </form>
-            </div>
-        </aside>
+        <?php
+        $activePage     = 'collections';
+        $sidebarId      = 'app-sidebar';
+        $sidebarProfile = $profile;
+        $sidebarCounts  = [];
+        require VIEWS_PATH . '/partials/sidebar.php';
+        ?>
 
         <div class="workspace">
             <header class="topbar">
@@ -94,7 +43,7 @@ $collectionTotal   = (float) ($summary['total_amount'] ?? 0.0);
                         type="button"
                         aria-label="Open navigation menu"
                         aria-expanded="false"
-                        aria-controls="cashier-sidebar"
+                        aria-controls="app-sidebar"
                         data-nav-toggle
                     >
                         <?= icon('menu') ?>

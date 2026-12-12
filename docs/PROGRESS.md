@@ -95,7 +95,14 @@
 - **Model, Financial API & Reports:** Built `FinancialRecord` PDO model, `FinancialRecordApiController` (`GET/POST` Admin & Ops with Ops forced to `Pending`; `PUT/PATCH .../post/DELETE` Admin only), and `ReportController` (`GET /api/reports/summary` JSON + `GET /reports/export?type={collections|drivers|financial|fleet}` CSV streams with formula-injection neutralization).
 - **Live Dashboard Wiring:** Replaced remaining sample financial cards, ledger table, and report links in `DashboardController`, `dashboard/index.php`, and `dashboard.js` with live MySQL data, Create/Edit modals, Admin Post/Delete controls, and CSV export links.
 
-## 8. Next Steps — Phases 6 & 7
+## 8. Phases 6 & 7 — Shared Sidebar Unification, Mobile Hardening, Team Page & Final QA (Completed)
 
-- **Phase 6:** Confirm and update any remaining group member portfolio URLs/roles on the public `/team` directory (`config/team.php`).
-- **Phase 7:** Run final end-to-end Postman QA pass, Apache/XAMPP final checklist, and prepare final repository documentation for review.
+- **Single Shared Role-Aware Sidebar (`resources/views/partials/sidebar.php`):** Replaced duplicated `<aside class="sidebar">` blocks across `dashboard/index.php`, `users/index.php`, `cashier/cashierdashboard.php`, and `cashier/collections.php` with one consistent role-aware sidebar partial (`#app-sidebar`) so Admin, Operations Manager, and Cashier keep full authorized navigation across all pages without `403` links.
+- **Mobile Responsiveness & CSS Visibility Fixes:** Fixed `dashboard.css` section-tab rule hiding `/users` sections by adding `body.users-page .content > section` visibility overrides, added mobile card stacking (`data-label`) on `.staff-table`, scrollable `90dvh` modals across `users.css`, `dashboard.css`, and `cashier.css`, wrapped `.row-action-group`/`.topbar-actions`, and added `.nav-label`/`.nav-count` parity in `cashier.css`.
+- **Phase 6 — Development Team (`/team`):** Updated `TeamController` and `team/index.php` so authenticated Cashiers see `Cashier Desk` (`/cashierdashboard`) instead of `/dashboard`; preserved all 6 team entries and Johan's live `https://johan-resume.page.gd` portfolio link while remaining teammates' URLs stay safely in placeholder state.
+- **Phase 7 — Final QA Pass:** Re-verified `npm run build` (`176 ms`, 0 warnings), `68/68` `php -l`, temporary SQL import check (`9,3,5,6,6,1,5,6`), and `24/24` live cross-role UI, CSS bundle, and API regression assertions.
+
+## 9. Remaining Follow-Up Items (Content / Deployment Only)
+
+- Populate teammates' live Netlify/InfinityFree portfolio URLs, roles, and short bios in `config/team.php` as soon as each teammate publishes theirs.
+- When ready to share upstream, review commits on `feature/fullstack-integration` and push / open a PR per team workflow.

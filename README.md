@@ -49,18 +49,18 @@ Taxi fleet, driver remittance, and collection management system built with a cus
    ```
    *(Or point an Apache VirtualHost `DocumentRoot` to `C:\xampp\htdocs\altscollect\public`; `public/.htaccess` is included for Apache `mod_rewrite`.)*
 
-## Implemented Routes (Phase 5 — Auth, RBAC, Users, Fleet, Split, Collections, Financial Ledger & Reports)
+## Implemented Routes (Complete System — Phases 1–7)
 
 - **Public:**
   - `GET /` — Redirects unauthenticated visitors to `/login`, `cashier` to `/cashierdashboard`, and `fleet_administrator`/`operations_manager` to `/dashboard`.
-  - `GET /team` — Public Development Team directory linking to each member's separately hosted portfolio.
+  - `GET /team` — Public Development Team directory linking to each member's separately hosted portfolio (role-aware home button when already signed in).
   - `GET /api/health` — JSON health check.
   - `GET /api/auth/csrf` — Issues/reads session CSRF token.
 - **Authentication (Public self-registration is disabled; staff accounts are administrator-created):**
   - `GET /login`, `POST /login` — Session-based login (`is_active` check, role-based landing redirect, CSRF-protected).
   - `POST /logout` — Invalidates session and redirects to `/login` (CSRF-protected).
   - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` — JSON auth APIs.
-- **Role-Protected Workspaces (Unified Role-Aware Sidebar Shell):**
+- **Role-Protected Workspaces (Single Shared Role-Aware Sidebar `partials/sidebar.php`):**
   - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; live Owners/Taxis/Drivers CRUD, live Daily Collections & Owner aggregates, transactional Day Close, Admin-only Split Configuration, live Financial Records CRUD/posting & CSV Report links).
   - `GET /reports/export?type={collections|drivers|financial|fleet}` — Authenticated CSV export (`fleet_administrator`, `operations_manager`).
   - `GET /cashierdashboard`, `POST /cashier/collections` — Cashier Desk (`fleet_administrator`, `cashier`).

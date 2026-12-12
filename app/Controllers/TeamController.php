@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\Roles;
 
 /**
  * TeamController — public Development Team directory (GET /team).
@@ -49,11 +50,19 @@ class TeamController extends Controller
             ];
         }
 
+        $authUser  = $request->session()->get('user');
+        $signedIn  = is_array($authUser);
+        $userRole  = $signedIn ? (string) ($authUser['role'] ?? Roles::CASHIER) : '';
+        $homePath  = $signedIn ? Roles::homePath($userRole) : '/login';
+        $homeLabel = $signedIn ? ($userRole === Roles::CASHIER ? 'Cashier Desk' : 'Dashboard') : 'Sign in';
+
         $this->view('team/index', [
             'members'            => $members,
             'totalMembers'       => count($members),
             'livePortfolioCount' => $livePortfolioCount,
-            'signedIn'           => $request->session()->has('user'),
+            'signedIn'           => $signedIn,
+            'homePath'           => $homePath,
+            'homeLabel'          => $homeLabel,
         ]);
     }
 

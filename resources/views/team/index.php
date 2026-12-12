@@ -11,6 +11,8 @@ use App\Core\Vite;
  *   $livePortfolioCount — number of members with a live portfolio URL configured
  *   $signedIn           — whether the visitor already has an active session
  */
+$homePath  = $homePath ?? ($signedIn ? '/dashboard' : '/login');
+$homeLabel = $homeLabel ?? ($signedIn ? 'Dashboard' : 'Sign in');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -31,7 +33,7 @@ use App\Core\Vite;
 
     <header class="site-header">
         <div class="site-header__inner">
-            <a class="brand" href="<?= $signedIn ? '/dashboard' : '/login' ?>" aria-label="ALTSCOLLECT home">
+            <a class="brand" href="<?= e($homePath) ?>" aria-label="ALTSCOLLECT home">
                 <span class="brand-mark" aria-hidden="true">A</span>
                 <span class="brand-text">
                     ALTSCOLLECT
@@ -54,11 +56,7 @@ use App\Core\Vite;
 
             <nav class="site-nav" id="primary-site-nav" aria-label="Primary" data-menu-panel>
                 <a class="nav-link is-active" href="/team" aria-current="page">Development Team</a>
-                <?php if ($signedIn): ?>
-                    <a class="nav-link nav-link--cta" href="/dashboard">Dashboard</a>
-                <?php else: ?>
-                    <a class="nav-link nav-link--cta" href="/login">Sign in</a>
-                <?php endif; ?>
+                <a class="nav-link nav-link--cta" href="<?= e($homePath) ?>"><?= e($homeLabel) ?></a>
             </nav>
         </div>
     </header>
@@ -142,9 +140,10 @@ use App\Core\Vite;
         <div class="site-footer__inner">
             <p>ALTSCOLLECT · Taxi Fleet &amp; Remittance Management Project</p>
             <div class="site-footer__links">
-                <a href="/login">Sign in</a>
                 <?php if ($signedIn): ?>
-                    <a href="/dashboard">Dashboard</a>
+                    <a href="<?= e($homePath) ?>"><?= e($homeLabel) ?></a>
+                <?php else: ?>
+                    <a href="/login">Sign in</a>
                 <?php endif; ?>
             </div>
         </div>
