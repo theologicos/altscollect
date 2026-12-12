@@ -88,15 +88,6 @@ $returnToUrl = '/cashierdashboard?' . $filters['queryString'];
                     <div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e($flash['text']) ?></div>
                 <?php endif; ?>
 
-                <section class="welcome" aria-labelledby="welcome-title">
-                    <div>
-                        <p class="eyebrow">Cashier dashboard</p>
-                        <h2 id="welcome-title">Welcome back, <?= e($profile['name']) ?></h2>
-                        <p class="welcome-copy">Record remittances and keep every taxi ledger balanced before the desk closes.</p>
-                    </div>
-                    <span class="welcome-date"><?= e($filters['scopeLabel']) ?> · <?= e($todayLabel) ?></span>
-                </section>
-
                 <section class="stats" aria-label="Collection summary">
                     <article class="stat-card">
                         <div class="stat-top">

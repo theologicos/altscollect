@@ -95,15 +95,6 @@ $returnToUrl       = '/collections?' . $filters['queryString'];
                     <div class="flash flash--<?= e($flash['type']) ?>" role="status"><?= e($flash['text']) ?></div>
                 <?php endif; ?>
 
-                <section class="welcome" aria-labelledby="welcome-title">
-                    <div>
-                        <p class="eyebrow">Cashier ledger</p>
-                        <h2 id="welcome-title">Driver collections</h2>
-                        <p class="welcome-copy">Remittances for <?= e(strtolower($filters['scopeLabel'])) ?>, with taxi, owner, split snapshot, and current status.</p>
-                    </div>
-                    <span class="welcome-date"><?= e($filters['scopeLabel']) ?> · <?= $openCollections ?> open · <?= $closedCollections ?> closed</span>
-                </section>
-
                 <section class="panel section-panel" id="collections" aria-labelledby="pending-payments-title">
                     <div class="panel-heading">
                         <div>

@@ -510,15 +510,6 @@ svg {
     padding: 28px 32px 46px;
 }
 
-.welcome {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-}
-
 .eyebrow {
     margin: 0 0 5px;
     color: var(--green);
@@ -526,28 +517,6 @@ svg {
     font-weight: 700;
     letter-spacing: 1px;
     text-transform: uppercase;
-}
-
-.welcome h2 {
-    margin: 0;
-    font-size: 26px;
-    letter-spacing: -0.04em;
-}
-
-.welcome-copy {
-    margin: 4px 0 0;
-    color: var(--muted);
-    font-size: 12.5px;
-}
-
-.welcome-date {
-    padding: 8px 11px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
 }
 
 /* ============ Stats ============ */
@@ -624,6 +593,10 @@ svg {
 .section-panel {
     margin-top: 18px;
     scroll-margin-top: 96px;
+}
+
+.section-panel:first-child {
+    margin-top: 0;
 }
 
 .panel-heading {
@@ -1005,11 +978,6 @@ tfoot td strong {
         padding: 20px 16px 36px;
     }
 
-    .welcome {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
     .stats {
         gap: 12px;
     }
@@ -1118,10 +1086,6 @@ tfoot td strong {
 
     .stat-card {
         padding: 14px;
-    }
-
-    .welcome h2 {
-        font-size: 22px;
     }
 
     .payment-dialog {
