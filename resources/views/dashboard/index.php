@@ -66,13 +66,26 @@ use App\Core\Vite;
                         </a>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
+                <?php if (!empty($isAdmin)): ?>
+                    <a class="nav-link" href="/users">
+                        <?= icon('users', 'nav-icon') ?>
+                        Staff Users
+                        <?php if (!empty($userCount)): ?>
+                            <span class="nav-count"><?= e((string) $userCount) ?></span>
+                        <?php endif; ?>
+                    </a>
+                    <a class="nav-link" href="/cashierdashboard">
+                        <?= icon('banknote', 'nav-icon') ?>
+                        Cashier Desk
+                    </a>
+                <?php endif; ?>
             </nav>
 
             <div class="sidebar-user">
                 <span class="avatar" aria-hidden="true"><?= e(mb_strimwidth(str_replace(' ', '', $profile['name']), 0, 2)) ?></span>
                 <span class="user-meta">
                     <strong><?= e($profile['name']) ?></strong>
-                    <small><?= e(ucwords($profile['role'])) ?></small>
+                    <small><?= e((string) ($profile['role_label'] ?? $profile['role'])) ?></small>
                 </span>
                 <form class="logout-form" method="post" action="/logout">
                     <?= csrf_field() ?>
@@ -543,11 +556,7 @@ use App\Core\Vite;
                                     </div>
                                     <div class="field">
                                         <label for="role">Role</label>
-                                        <select id="role" name="role">
-                                            <?php foreach ($roleOptions as $roleOption): ?>
-                                                <option value="<?= e($roleOption) ?>"<?= $roleOption === $profile['role'] ? ' selected' : '' ?>><?= e($roleOption) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
+                                        <input id="role" type="text" value="<?= e((string) ($profile['role_label'] ?? $profile['role'])) ?>" readonly aria-readonly="true" title="Assigned by Fleet Administrator">
                                     </div>
                                 </div>
                                 <div class="settings-actions">
@@ -561,7 +570,7 @@ use App\Core\Vite;
                             <input type="hidden" name="action" value="update_password">
                             <fieldset>
                                 <legend>Security</legend>
-                                <p class="settings-sub">Choose a strong password with at least 12 characters.</p>
+                                <p class="settings-sub">Choose a strong password with at least 8 characters.</p>
                                 <div class="form-grid form-grid--three">
                                     <div class="field">
                                         <label for="current-password">Current password</label>

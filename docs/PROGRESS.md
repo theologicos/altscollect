@@ -12,7 +12,8 @@
   - `public/.htaccess` present for Apache `mod_rewrite` (`DocumentRoot` → `public/` or `php -S localhost:8000 -t public`).
 - **Database & Migration Status:**
   - Local gitignored `.env` configured for `127.0.0.1:3306` (`DB_NAME=altscollect`).
-  - Migrations `001_create_users_table.php` and `002_add_test_user.php` executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`); `migrations` and `users` tables verified with `admin@example.com` present.
+  - Migrations `001_create_users_table.php`, `002_add_test_user.php`, and `003_update_users_for_rbac.php` executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`).
+  - Development accounts seeded via `bin/seed.php` (`admin`, `opsmanager`, `cashier01`).
 
 ---
 
@@ -66,6 +67,14 @@
 
 ---
 
-## 4. Recommended Next Steps Before Phase 2
+## 4. Phase 2 — Authentication, RBAC & Staff User Management (Completed)
 
-1. Review and confirm the open questions in [DESIGN_PROPOSALS.md](DESIGN_PROPOSALS.md) (role-permission matrix & configurable split timing Option A vs Option B) before starting **Phase 2**.
+- **Database & Seeders:** Added `003_update_users_for_rbac.php`, `bin/create-admin.php`, and `bin/seed.php`.
+- **RBAC & Core Security:** Added `App\Core\Roles` and `App\Middleware\RoleMiddleware` with `Router` parameterized middleware support, `Request` `max:N` validation, `GuestMiddleware` / `HomeController` / `AuthController` role-based redirects, and active-account verification (`is_active`).
+- **Admin User Management & JSON APIs:** Added `AuthApiController`, `ProfileApiController`, `UserApiController`, full MVC `UserController` (`/users`), Vite-bundled `resources/css/users.css`, Staff User Management modal/table UI (`resources/views/users/index.php`), and live `DashboardController` `save_profile` / `update_password` persistence (with read-only `Role` display).
+- **Documentation & Postman:** Added `docs/DATABASE.md`, `docs/API.md`, `docs/TEST_LOG.md`, updated `docs/DESIGN_PROPOSALS.md` and `README.md`, and created `docs/postman/AltsCollect.postman_collection.json` + `.example.json` environment.
+- **Verification:** `npm run build` (135 ms, 0 warnings), 48/48 `php -l` pass, and 47/47 live HTTP/API/DB checks passed (see [TEST_LOG.md](TEST_LOG.md)).
+
+## 5. Next Steps — Phase 3
+
+- Implement **Fleet Master Data** (`owners`, `taxis`, `drivers` migrations, PDO models, API + web CRUD controllers, dashboard wiring, and Postman tests) using the enforced RBAC matrix.

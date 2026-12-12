@@ -4,13 +4,20 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\Roles;
 
 class HomeController extends Controller
 {
     public function index(Request $request): void
     {
-        $signedIn = $request->session()->has('user');
+        $user = $request->session()->get('user');
 
-        $this->redirect($signedIn ? '/dashboard' : '/login');
+        if (!is_array($user)) {
+            $this->redirect('/login');
+            return;
+        }
+
+        $role = (string) ($user['role'] ?? Roles::CASHIER);
+        $this->redirect(Roles::homePath($role));
     }
 }

@@ -1,12 +1,10 @@
 # AltsCollect — Phase 2–4 Design Proposals (For Review & Approval)
 
-All proposals below follow the confirmed decisions:
+All proposals below reflect the confirmed project architecture and approved Phase 2 decisions:
 1. Only administrators create staff accounts (no public registration).
-2. Retain the 3 roles (`Fleet administrator`, `Operations manager`, `Cashier`) with explicit, backend-enforced permissions.
-3. Configurable cooperative/owner collection percentages with strict historical snapshot integrity.
+2. Retain the 3 roles (`Fleet administrator`, `Operations manager`, `Cashier`) with explicit, backend-enforced permissions (`RoleMiddleware` active in Phase 2).
+3. Configurable cooperative/owner collection percentages with **Option A (Snapshot at Creation)** approved for Phase 4 implementation.
 4. Keep Vite (`vite.config.js` + `App\Core\Vite`).
-
-**Do not implement dependent migrations, RBAC rules, or financial calculations until these designs are approved.**
 
 ---
 
@@ -36,11 +34,11 @@ All proposals below follow the confirmed decisions:
 
 ---
 
-## 2. Proposed Role-Permission Matrix (Pending Your Approval)
+## 2. Role-Permission Matrix (Phase 2 Active Baseline — Confirmed Defaults)
 
-Proposed internal role keys mapped to existing UI labels:
-- `fleet_administrator` → **Fleet administrator**
-- `operations_manager` → **Operations manager**
+Internal role keys mapped to existing UI labels:
+- `fleet_administrator` → **Fleet Administrator**
+- `operations_manager` → **Operations Manager**
 - `cashier` → **Cashier**
 
 | Module / Capability | `Fleet administrator` | `Operations manager` | `Cashier` | Backend Enforcement Note |
@@ -106,11 +104,8 @@ closed_at                    TIMESTAMP NULL,
 closed_by                    BIGINT UNSIGNED NULL,
 ```
 
-### Key Policy Question for You Before Phase 4
-When an administrator updates the split percentage (e.g., from `60/40` to `55/45`):
-- **Option A (Recommended — Snapshot at Creation):** Every collection captures the active percentage when **created** (`Open` or `Closed`), so already-recorded `Open` and `Closed` collections never drift if the percentage changes later today.
-- **Option B (Snapshot at Finalization / Close):** New `Closed` collections use the current rate; existing `Open` collections re-lock to the rate active at the moment they are finalized (`Closed`), while already-`Closed` historical collections remain permanently untouched.
-*(Please confirm Option A or Option B!)*
+### Confirmed Policy for Phase 4 (2026-12-12)
+- **Approved: Option A (Snapshot at Creation).** Every collection captures `split_setting_id`, `cooperative_percent_snapshot`, `owner_percent_snapshot`, and the calculated `cooperative_share_amount` / `owner_share_amount` inside a database transaction at creation time so historical and open collections never shift retroactively when rates are updated.
 
 ---
 

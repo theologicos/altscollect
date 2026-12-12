@@ -4,6 +4,7 @@ namespace App\Middleware;
 
 use App\Core\Middleware;
 use App\Core\Request;
+use App\Core\Roles;
 
 class GuestMiddleware implements Middleware
 {
@@ -22,7 +23,8 @@ class GuestMiddleware implements Middleware
                 exit;
             }
 
-            header('Location: /dashboard');
+            $role = (string) ($_SESSION['user']['role'] ?? Roles::CASHIER);
+            header('Location: ' . Roles::homePath($role));
             exit;
         }
     }

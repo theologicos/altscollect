@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\Roles;
 use App\Core\ValidationException;
 use App\Models\User;
 
@@ -57,20 +58,30 @@ class AuthController extends Controller
             return;
         }
 
+        if (!(bool) ((int) ($user['is_active'] ?? 1))) {
+            $request->session()->flash('errors', [
+                'email' => 'This staff account is deactivated. Contact your Fleet Administrator.',
+            ]);
+
+            $request->session()->flash('old', [
+                'email' => $credentials['email'],
+            ]);
+
+            $this->redirect('/login');
+            return;
+        }
+
         $session = $request->session();
 
         $session->regenerate();
         $session->regenerateToken();
 
-        $session->put('user', [
-            'id'    => $user['id'],
-            'name'  => trim((string) $user['name']),
-            'email' => $user['email'],
-        ]);
+        $publicUser = User::toPublicArray($user);
+        $session->put('user', $publicUser);
 
         $session->flash('success', 'Welcome back!');
 
-        $this->redirect('/dashboard');
+        $this->redirect(Roles::homePath($publicUser['role']));
     }
 
     public function logout(Request $request): void

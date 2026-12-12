@@ -4,6 +4,9 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\Roles;
+use App\Core\ValidationException;
+use App\Models\User;
 
 /**
  * DashboardController — the fleet dashboard and all six modules.
@@ -29,12 +32,10 @@ use App\Core\Request;
  */
 class DashboardController extends Controller
 {
+    public function __construct(private User|\Closure $user) {}
+
     /**
      * GET /dashboard — render the whole dashboard.
-     *
-     * TODO(backend): add a real auth guard here (redirect to /login when the
-     * session has no user), once accounts exist. The old page had none
-     * either; parity is kept for now.
      */
     public function index(Request $request): void
     {
@@ -177,17 +178,28 @@ class DashboardController extends Controller
         ];
 
         $authUser = $session->get('user', []);
+        $authId   = is_array($authUser) ? (int) ($authUser['id'] ?? 0) : 0;
+        $users    = $this->userModel();
+        $liveUser = $authId > 0 ? $users->findPublicById($authId) : null;
 
-        // TODO(backend): load the signed-in record; repopulate these after a
-        // successful save.
+        if ($liveUser !== null) {
+            $session->put('user', $liveUser);
+            $authUser = $liveUser;
+        }
+
+        $role    = (string) ($authUser['role'] ?? Roles::OPERATIONS_MANAGER);
+        $isAdmin = Roles::isAdmin($role);
+
         $profile = [
-            'name'     => $authUser['name'] ?? 'Alex Danvers',
-            'username' => 'adanvers',
-            'email'    => $authUser['email'] ?? 'admin@altscollect.com',
-            'role'     => 'Fleet administrator',
+            'name'       => (string) ($authUser['name'] ?? 'Staff Member'),
+            'username'   => (string) ($authUser['username'] ?? ''),
+            'email'      => (string) ($authUser['email'] ?? ''),
+            'role'       => $role,
+            'role_label' => (string) ($authUser['role_label'] ?? Roles::label($role)),
         ];
 
-        $roleOptions = ['Fleet administrator', 'Operations manager', 'Cashier'];
+        $userCount   = $isAdmin ? count($users->findAllWithCreator()) : 0;
+        $roleOptions = array_values(Roles::labels());
 
         $preferences = [
             'currency'       => 'US Dollar (USD)',
@@ -222,6 +234,8 @@ class DashboardController extends Controller
             'ledgerEntries'      => $ledgerEntries,
             'reports'            => $reports,
             'profile'            => $profile,
+            'isAdmin'            => $isAdmin,
+            'userCount'          => $userCount,
             'roleOptions'        => $roleOptions,
             'preferences'        => $preferences,
             'currencyOptions'    => $currencyOptions,
@@ -266,12 +280,146 @@ class DashboardController extends Controller
         if (!isset($sectionByAction[$action])) {
             // Unknown/tampered action: silently bounce back, nothing stored.
             $this->redirect('/dashboard');
+            return;
         }
 
-        // Placeholder feedback until the real handlers exist. flash() queues
-        // it in the session; index() turns it into $flash on the next load.
+        if ($action === 'save_profile') {
+            $this->handleSaveProfile($request);
+            return;
+        }
+
+        if ($action === 'update_password') {
+            $this->handleUpdatePassword($request);
+            return;
+        }
+
+        // Placeholder feedback until Phase 3-5 domain handlers are implemented.
         flash('info', 'Placeholder: "' . $action . '" was received. Persisted data will show here once the backend is integrated.');
 
         $this->redirect('/dashboard#' . $sectionByAction[$action]);
+    }
+
+    private function handleSaveProfile(Request $request): void
+    {
+        $session  = $request->session();
+        $authUser = $session->get('user');
+        $userId   = is_array($authUser) ? (int) ($authUser['id'] ?? 0) : 0;
+
+        if ($userId <= 0) {
+            $this->redirect('/login');
+            return;
+        }
+
+        try {
+            $data = $request->validate([
+                'full_name' => 'required|min:2|max:120',
+                'username'  => 'required|min:3|max:100',
+                'email'     => 'required|email|max:255',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please review your profile information.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        if (!preg_match('/^[A-Za-z0-9_.-]{3,100}$/', $data['username'])) {
+            flash('error', 'Username may only contain letters, numbers, underscores, hyphens, and dots.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $users      = $this->userModel();
+        $cleanEmail = strtolower($data['email']);
+
+        $emailOwner = $users->findByEmail($cleanEmail);
+        if ($emailOwner !== null && (int) $emailOwner['id'] !== $userId) {
+            flash('error', 'That email address is already assigned to another staff account.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $usernameOwner = $users->findByUsername($data['username']);
+        if ($usernameOwner !== null && (int) $usernameOwner['id'] !== $userId) {
+            flash('error', 'That username is already in use by another staff account.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        // Only update safe self-profile fields; role cannot be self-modified.
+        $users->update($userId, [
+            'name'     => $data['full_name'],
+            'username' => $data['username'],
+            'email'    => $cleanEmail,
+        ]);
+
+        $updated = $users->findPublicById($userId);
+        if ($updated !== null) {
+            $session->put('user', $updated);
+        }
+
+        flash('success', 'Profile details saved.');
+        $this->redirect('/dashboard#settings');
+    }
+
+    private function handleUpdatePassword(Request $request): void
+    {
+        $session  = $request->session();
+        $authUser = $session->get('user');
+        $userId   = is_array($authUser) ? (int) ($authUser['id'] ?? 0) : 0;
+
+        if ($userId <= 0) {
+            $this->redirect('/login');
+            return;
+        }
+
+        try {
+            $request->validate([
+                'current_password' => 'required',
+                'new_password'     => 'required|min:8|max:128',
+                'confirm_password' => 'required',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please check your password fields.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $currentPassword = (string) $request->input('current_password', '');
+        $newPassword     = (string) $request->input('new_password', '');
+        $confirmPassword = (string) $request->input('confirm_password', '');
+
+        if ($newPassword !== $confirmPassword) {
+            flash('error', 'New password and confirmation do not match.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $users = $this->userModel();
+        $raw   = $users->findById($userId);
+
+        if (!$raw || !password_verify($currentPassword, (string) $raw['password'])) {
+            flash('error', 'Your current password is incorrect.');
+            $this->redirect('/dashboard#settings');
+            return;
+        }
+
+        $users->update($userId, [
+            'password' => password_hash($newPassword, PASSWORD_DEFAULT),
+        ]);
+
+        $session->regenerate();
+        $session->regenerateToken();
+
+        flash('success', 'Password updated successfully.');
+        $this->redirect('/dashboard#settings');
+    }
+
+    private function userModel(): User
+    {
+        if ($this->user instanceof \Closure) {
+            $this->user = ($this->user)();
+        }
+
+        return $this->user;
     }
 }

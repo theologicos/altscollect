@@ -63,7 +63,12 @@ class Router
         $request->setRouteParams($params);
 
         foreach ($route['middleware'] as $middleware) {
-            (new $middleware())->handle();
+            if (is_array($middleware)) {
+                [$middlewareClass, $arg] = $middleware;
+                (new $middlewareClass($arg))->handle();
+            } else {
+                (new $middleware())->handle();
+            }
         }
 
         [$controller, $actionMethod] = $route['action'];

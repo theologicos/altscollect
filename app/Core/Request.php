@@ -111,6 +111,11 @@ class Request
                     if (strlen((string) $value) < $min) {
                         $errors[$key] ??= ucfirst(str_replace(['_', '-'], ' ', $key)) . " must be at least {$min} characters.";
                     }
+                } elseif (str_starts_with($constraint, 'max:')) {
+                    $max = (int) substr($constraint, 4);
+                    if (strlen((string) $value) > $max) {
+                        $errors[$key] ??= ucfirst(str_replace(['_', '-'], ' ', $key)) . " must not exceed {$max} characters.";
+                    }
                 } elseif ($constraint === 'numeric' && !is_numeric($value)) {
                     $errors[$key] ??= ucfirst(str_replace(['_', '-'], ' ', $key)) . ' must be a number.';
                 } elseif (str_starts_with($constraint, 'in:')) {
