@@ -184,22 +184,21 @@ use App\Core\Vite;
                     <div class="module-head">
                         <div>
                             <h2 id="taxi-title">Taxi Management</h2>
-                            <p class="module-sub"><?= count($taxiUnits) ?> taxis · <?= count(array_unique(array_column($taxiUnits, 'owner'))) ?> owners</p>
+                            <p class="module-sub"><?= count($taxiUnits) ?> taxis · <?= count(array_unique(array_column($taxiUnits, 'owner_id'))) ?> owners</p>
                         </div>
                         <div class="module-actions">
-                            <button class="btn btn--ghost" type="button">Filter</button>
-                            <form class="inline-form" method="post" action="/dashboard/action">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="add_taxi">
-                                <button class="btn btn--primary" type="submit">
-                                    <?= icon('plus') ?>
-                                    Add taxi
-                                </button>
-                            </form>
+                            <button class="btn btn--ghost" type="button" data-toggle-filter="filter-taxis">Filter</button>
+                            <button class="btn btn--primary" type="button" data-open-dialog="create-taxi-dialog">
+                                <?= icon('plus') ?>
+                                Add taxi
+                            </button>
                         </div>
                     </div>
 
                     <div class="panel panel--flush">
+                        <div class="section-filter-bar" id="filter-taxis" hidden>
+                            <input type="search" data-table-filter="taxi-table-body" placeholder="Filter by taxi no., plate no., or owner…" aria-label="Filter taxis">
+                        </div>
                         <div class="table-wrap">
                             <table class="table--wide">
                                 <thead>
@@ -210,17 +209,39 @@ use App\Core\Vite;
                                         <th class="th-actions"><span class="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <!-- TODO(backend): link each row to the unit detail route, e.g. /unit?id=... -->
-                                    <?php foreach ($taxiUnits as $unit): ?>
+                                <tbody id="taxi-table-body">
+                                    <?php if ($taxiUnits === []): ?>
                                         <tr>
+                                            <td colspan="4">No taxi units registered yet. Click "Add taxi" to create one.</td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php foreach ($taxiUnits as $unit): ?>
+                                        <tr data-search-row>
                                             <td data-label="Taxi no."><strong><?= e($unit['unit']) ?></strong></td>
                                             <td data-label="Plate no."><?= e($unit['plate']) ?></td>
                                             <td data-label="Owner"><?= e($unit['owner']) ?></td>
                                             <td class="td-actions">
-                                                <a class="icon-btn" href="/dashboard?unit=<?= (int) $unit['id'] ?>#taxi-management" aria-label="View unit <?= e($unit['unit']) ?>">
-                                                    <?= icon('chevron') ?>
-                                                </a>
+                                                <div class="row-action-group">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn--ghost btn--sm"
+                                                        data-edit-taxi
+                                                        data-id="<?= (int) $unit['id'] ?>"
+                                                        data-taxi-number="<?= e($unit['unit']) ?>"
+                                                        data-plate-number="<?= e($unit['plate']) ?>"
+                                                        data-owner-id="<?= (int) $unit['owner_id'] ?>"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <?php if (!empty($isAdmin)): ?>
+                                                        <form method="post" action="/dashboard/action" data-confirm-delete="taxi <?= e($unit['unit']) ?>">
+                                                            <?= csrf_field() ?>
+                                                            <input type="hidden" name="action" value="delete_taxi">
+                                                            <input type="hidden" name="id" value="<?= (int) $unit['id'] ?>">
+                                                            <button class="btn btn--ghost btn--sm btn--danger-ghost" type="submit">Delete</button>
+                                                        </form>
+                                                    <?php endif; ?>
+                                                </div>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -238,19 +259,18 @@ use App\Core\Vite;
                             <p class="module-sub"><?= count($drivers) ?> drivers on file</p>
                         </div>
                         <div class="module-actions">
-                            <button class="btn btn--ghost" type="button">Filter</button>
-                            <form class="inline-form" method="post" action="/dashboard/action">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="add_driver">
-                                <button class="btn btn--primary" type="submit">
-                                    <?= icon('plus') ?>
-                                    Add driver
-                                </button>
-                            </form>
+                            <button class="btn btn--ghost" type="button" data-toggle-filter="filter-drivers">Filter</button>
+                            <button class="btn btn--primary" type="button" data-open-dialog="create-driver-dialog">
+                                <?= icon('plus') ?>
+                                Add driver
+                            </button>
                         </div>
                     </div>
 
                     <div class="panel panel--flush">
+                        <div class="section-filter-bar" id="filter-drivers" hidden>
+                            <input type="search" data-table-filter="driver-table-body" placeholder="Filter by driver name, contact, or address…" aria-label="Filter drivers">
+                        </div>
                         <div class="table-wrap">
                             <table>
                                 <thead>
@@ -262,9 +282,14 @@ use App\Core\Vite;
                                         <th class="th-actions"><span class="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <?php foreach ($drivers as $driver): ?>
+                                <tbody id="driver-table-body">
+                                    <?php if ($drivers === []): ?>
                                         <tr>
+                                            <td colspan="5">No drivers registered yet. Click "Add driver" to add one.</td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php foreach ($drivers as $driver): ?>
+                                        <tr data-search-row>
                                             <td data-label="Driver">
                                                 <div class="driver">
                                                     <span class="mini-avatar" aria-hidden="true"><?= e($driver['initials']) ?></span>
@@ -277,9 +302,28 @@ use App\Core\Vite;
                                             <td data-label="Address"><?= e($driver['address']) ?></td>
                                             <td data-label="Applied"><?= e($driver['applied']) ?></td>
                                             <td class="td-actions">
-                                                <a class="icon-btn" href="/dashboard?driver=<?= (int) $driver['id'] ?>#driver-management" aria-label="View driver <?= e($driver['name']) ?>">
-                                                    <?= icon('chevron') ?>
-                                                </a>
+                                                <div class="row-action-group">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn--ghost btn--sm"
+                                                        data-edit-driver
+                                                        data-id="<?= (int) $driver['id'] ?>"
+                                                        data-name="<?= e($driver['name']) ?>"
+                                                        data-contact="<?= e($driver['contact']) ?>"
+                                                        data-address="<?= e($driver['address']) ?>"
+                                                        data-applied="<?= e($driver['application_date']) ?>"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <?php if (!empty($isAdmin)): ?>
+                                                        <form method="post" action="/dashboard/action" data-confirm-delete="driver <?= e($driver['name']) ?>">
+                                                            <?= csrf_field() ?>
+                                                            <input type="hidden" name="action" value="delete_driver">
+                                                            <input type="hidden" name="id" value="<?= (int) $driver['id'] ?>">
+                                                            <button class="btn btn--ghost btn--sm btn--danger-ghost" type="submit">Delete</button>
+                                                        </form>
+                                                    <?php endif; ?>
+                                                </div>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -302,19 +346,18 @@ use App\Core\Vite;
                             <p class="module-sub"><?= count($owners) ?> owners · <?= (int) $ownerTaxis ?> taxis · <?= (int) $ownerOpen ?> open collections · <?= e(money($ownerCollected)) ?> collected today</p>
                         </div>
                         <div class="module-actions">
-                            <button class="btn btn--ghost" type="button">Filter</button>
-                            <form class="inline-form" method="post" action="/dashboard/action">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="add_owner">
-                                <button class="btn btn--primary" type="submit">
-                                    <?= icon('plus') ?>
-                                    Add owner
-                                </button>
-                            </form>
+                            <button class="btn btn--ghost" type="button" data-toggle-filter="filter-owners">Filter</button>
+                            <button class="btn btn--primary" type="button" data-open-dialog="create-owner-dialog">
+                                <?= icon('plus') ?>
+                                Add owner
+                            </button>
                         </div>
                     </div>
 
                     <div class="panel panel--flush">
+                        <div class="section-filter-bar" id="filter-owners" hidden>
+                            <input type="search" data-table-filter="owner-table-body" placeholder="Filter by owner name, contact, or address…" aria-label="Filter owners">
+                        </div>
                         <div class="table-wrap">
                             <table class="table--wide">
                                 <thead>
@@ -328,9 +371,14 @@ use App\Core\Vite;
                                         <th class="th-actions"><span class="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <?php foreach ($owners as $owner): ?>
+                                <tbody id="owner-table-body">
+                                    <?php if ($owners === []): ?>
                                         <tr>
+                                            <td colspan="7">No fleet owners registered yet. Click "Add owner" to create one.</td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php foreach ($owners as $owner): ?>
+                                        <tr data-search-row>
                                             <td data-label="Owner"><strong><?= e($owner['name']) ?></strong></td>
                                             <td data-label="Contact no."><?= e($owner['contact']) ?></td>
                                             <td data-label="Address"><?= e($owner['address']) ?></td>
@@ -338,9 +386,27 @@ use App\Core\Vite;
                                             <td class="td-num" data-label="Open"><?= (int) $owner['open'] ?></td>
                                             <td class="td-num" data-label="Collected"><?= e(money($owner['collected'])) ?></td>
                                             <td class="td-actions">
-                                                <a class="icon-btn" href="/dashboard?owner=<?= (int) $owner['id'] ?>#owners" aria-label="View owner <?= e($owner['name']) ?>">
-                                                    <?= icon('chevron') ?>
-                                                </a>
+                                                <div class="row-action-group">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn--ghost btn--sm"
+                                                        data-edit-owner
+                                                        data-id="<?= (int) $owner['id'] ?>"
+                                                        data-name="<?= e($owner['name']) ?>"
+                                                        data-contact="<?= e($owner['contact']) ?>"
+                                                        data-address="<?= e($owner['address']) ?>"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <?php if (!empty($isAdmin)): ?>
+                                                        <form method="post" action="/dashboard/action" data-confirm-delete="owner <?= e($owner['name']) ?>">
+                                                            <?= csrf_field() ?>
+                                                            <input type="hidden" name="action" value="delete_owner">
+                                                            <input type="hidden" name="id" value="<?= (int) $owner['id'] ?>">
+                                                            <button class="btn btn--ghost btn--sm btn--danger-ghost" type="submit">Delete</button>
+                                                        </form>
+                                                    <?php endif; ?>
+                                                </div>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -596,6 +662,203 @@ use App\Core\Vite;
             </main>
         </div>
     </div>
+
+    <!-- ============ Fleet Modals (Phase 3) ============ -->
+    <dialog class="fleet-dialog" id="create-taxi-dialog" aria-labelledby="create-taxi-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="add_taxi">
+            <div class="fleet-dialog__head">
+                <h3 id="create-taxi-title">Add Taxi Unit</h3>
+                <button type="button" class="icon-btn" data-close-dialog="create-taxi-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="create-taxi-number">Taxi Number</label>
+                    <input id="create-taxi-number" name="taxi_number" type="text" required minlength="2" maxlength="50" placeholder="e.g. TX-07">
+                </div>
+                <div class="field">
+                    <label for="create-plate-number">Plate Number</label>
+                    <input id="create-plate-number" name="plate_number" type="text" required minlength="3" maxlength="50" placeholder="e.g. ABC-1234">
+                </div>
+                <div class="field">
+                    <label for="create-taxi-owner">Owner</label>
+                    <select id="create-taxi-owner" name="owner_id" required>
+                        <option value="">Select owner…</option>
+                        <?php foreach ($owners as $owner): ?>
+                            <option value="<?= (int) $owner['id'] ?>"><?= e($owner['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="create-taxi-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Save Taxi</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="fleet-dialog" id="edit-taxi-dialog" aria-labelledby="edit-taxi-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="update_taxi">
+            <input type="hidden" name="id" id="edit-taxi-id" value="">
+            <div class="fleet-dialog__head">
+                <h3 id="edit-taxi-title">Edit Taxi Unit</h3>
+                <button type="button" class="icon-btn" data-close-dialog="edit-taxi-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="edit-taxi-number">Taxi Number</label>
+                    <input id="edit-taxi-number" name="taxi_number" type="text" required minlength="2" maxlength="50">
+                </div>
+                <div class="field">
+                    <label for="edit-plate-number">Plate Number</label>
+                    <input id="edit-plate-number" name="plate_number" type="text" required minlength="3" maxlength="50">
+                </div>
+                <div class="field">
+                    <label for="edit-taxi-owner-id">Owner</label>
+                    <select id="edit-taxi-owner-id" name="owner_id" required>
+                        <?php foreach ($owners as $owner): ?>
+                            <option value="<?= (int) $owner['id'] ?>"><?= e($owner['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="edit-taxi-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Update Taxi</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="fleet-dialog" id="create-driver-dialog" aria-labelledby="create-driver-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="add_driver">
+            <div class="fleet-dialog__head">
+                <h3 id="create-driver-title">Add Driver</h3>
+                <button type="button" class="icon-btn" data-close-dialog="create-driver-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="create-driver-name">Driver Name</label>
+                    <input id="create-driver-name" name="name" type="text" required minlength="2" maxlength="150" placeholder="e.g. R. Bautista">
+                </div>
+                <div class="field">
+                    <label for="create-driver-contact">Contact Number</label>
+                    <input id="create-driver-contact" name="contact_number" type="text" required minlength="5" maxlength="50" placeholder="e.g. 555-0199">
+                </div>
+                <div class="field">
+                    <label for="create-driver-address">Address</label>
+                    <input id="create-driver-address" name="address" type="text" required minlength="5" maxlength="255" placeholder="Street, City">
+                </div>
+                <div class="field">
+                    <label for="create-driver-applied">Application Date</label>
+                    <input id="create-driver-applied" name="application_date" type="date" required value="<?= e(date('Y-m-d')) ?>">
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="create-driver-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Save Driver</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="fleet-dialog" id="edit-driver-dialog" aria-labelledby="edit-driver-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="update_driver">
+            <input type="hidden" name="id" id="edit-driver-id" value="">
+            <div class="fleet-dialog__head">
+                <h3 id="edit-driver-title">Edit Driver</h3>
+                <button type="button" class="icon-btn" data-close-dialog="edit-driver-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="edit-driver-name">Driver Name</label>
+                    <input id="edit-driver-name" name="name" type="text" required minlength="2" maxlength="150">
+                </div>
+                <div class="field">
+                    <label for="edit-driver-contact">Contact Number</label>
+                    <input id="edit-driver-contact" name="contact_number" type="text" required minlength="5" maxlength="50">
+                </div>
+                <div class="field">
+                    <label for="edit-driver-address">Address</label>
+                    <input id="edit-driver-address" name="address" type="text" required minlength="5" maxlength="255">
+                </div>
+                <div class="field">
+                    <label for="edit-driver-applied">Application Date</label>
+                    <input id="edit-driver-applied" name="application_date" type="date" required>
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="edit-driver-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Update Driver</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="fleet-dialog" id="create-owner-dialog" aria-labelledby="create-owner-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="add_owner">
+            <div class="fleet-dialog__head">
+                <h3 id="create-owner-title">Add Owner</h3>
+                <button type="button" class="icon-btn" data-close-dialog="create-owner-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="create-owner-name">Owner / Fleet Name</label>
+                    <input id="create-owner-name" name="name" type="text" required minlength="2" maxlength="150" placeholder="e.g. Reyes Fleet Corp.">
+                </div>
+                <div class="field">
+                    <label for="create-owner-contact">Contact Number</label>
+                    <input id="create-owner-contact" name="contact_number" type="text" required minlength="5" maxlength="50" placeholder="e.g. +1 (555) 0155">
+                </div>
+                <div class="field">
+                    <label for="create-owner-address">Address</label>
+                    <input id="create-owner-address" name="address" type="text" required minlength="5" maxlength="255" placeholder="Street, City">
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="create-owner-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Save Owner</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="fleet-dialog" id="edit-owner-dialog" aria-labelledby="edit-owner-title">
+        <form method="post" action="/dashboard/action">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="update_owner">
+            <input type="hidden" name="id" id="edit-owner-id" value="">
+            <div class="fleet-dialog__head">
+                <h3 id="edit-owner-title">Edit Owner</h3>
+                <button type="button" class="icon-btn" data-close-dialog="edit-owner-dialog" aria-label="Close modal"><?= icon('close') ?></button>
+            </div>
+            <div class="fleet-dialog__body">
+                <div class="field">
+                    <label for="edit-owner-name">Owner / Fleet Name</label>
+                    <input id="edit-owner-name" name="name" type="text" required minlength="2" maxlength="150">
+                </div>
+                <div class="field">
+                    <label for="edit-owner-contact">Contact Number</label>
+                    <input id="edit-owner-contact" name="contact_number" type="text" required minlength="5" maxlength="50">
+                </div>
+                <div class="field">
+                    <label for="edit-owner-address">Address</label>
+                    <input id="edit-owner-address" name="address" type="text" required minlength="5" maxlength="255">
+                </div>
+            </div>
+            <div class="fleet-dialog__foot">
+                <button type="button" class="btn btn--ghost" data-close-dialog="edit-owner-dialog">Cancel</button>
+                <button type="submit" class="btn btn--primary">Update Owner</button>
+            </div>
+        </form>
+    </dialog>
+
     <script type="module" src="<?= e(Vite::asset('resources/js/mobile-nav.js')) ?>"></script>
+    <script type="module" src="<?= e(Vite::asset('resources/js/dashboard.js')) ?>"></script>
 </body>
 </html>

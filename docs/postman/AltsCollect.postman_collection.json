@@ -460,6 +460,280 @@
           }
         }
       ]
+    },
+    {
+      "name": "05 - Owners CRUD",
+      "item": [
+        {
+          "name": "List Owners (GET /api/owners)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.expect(j.data.owners).to.be.an('array');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/owners"
+          }
+        },
+        {
+          "name": "Create Owner (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var j = pm.response.json();",
+                  "pm.environment.set('created_owner_id', j.data.owner.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Fleet Corp\",\n  \"contact_number\": \"+1 (555) 0188\",\n  \"address\": \"120 Jupiter St., Makati\"\n}"
+            },
+            "url": "{{base_url}}/api/owners"
+          }
+        },
+        {
+          "name": "Update Owner (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Fleet Corp Updated\",\n  \"contact_number\": \"+1 (555) 0189\",\n  \"address\": \"121 Jupiter St., Makati\"\n}"
+            },
+            "url": "{{base_url}}/api/owners/{{created_owner_id}}"
+          }
+        },
+        {
+          "name": "Delete Owner (200 — Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "url": "{{base_url}}/api/owners/{{created_owner_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Taxis CRUD",
+      "item": [
+        {
+          "name": "List Taxis (GET /api/taxis)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/taxis"
+          }
+        },
+        {
+          "name": "Create Taxi Invalid Owner Rejected (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid owner_id returns 422', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxi_number\": \"TX-99\",\n  \"plate_number\": \"PMN-9901\",\n  \"owner_id\": 999999\n}"
+            },
+            "url": "{{base_url}}/api/taxis"
+          }
+        },
+        {
+          "name": "Create Taxi (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var j = pm.response.json();",
+                  "pm.environment.set('created_taxi_id', j.data.taxi.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxi_number\": \"TX-99\",\n  \"plate_number\": \"PMN-9901\",\n  \"owner_id\": 1\n}"
+            },
+            "url": "{{base_url}}/api/taxis"
+          }
+        },
+        {
+          "name": "Update Taxi (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxi_number\": \"TX-99\",\n  \"plate_number\": \"PMN-9902\",\n  \"owner_id\": 1\n}"
+            },
+            "url": "{{base_url}}/api/taxis/{{created_taxi_id}}"
+          }
+        },
+        {
+          "name": "Delete Taxi (200 — Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "url": "{{base_url}}/api/taxis/{{created_taxi_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Drivers CRUD",
+      "item": [
+        {
+          "name": "List Drivers (GET /api/drivers)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/drivers"
+          }
+        },
+        {
+          "name": "Create Driver Invalid Date Rejected (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid date returns 422', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Driver\",\n  \"contact_number\": \"555-0198\",\n  \"address\": \"88 Buendia Ave., Makati\",\n  \"application_date\": \"12/31/2026\"\n}"
+            },
+            "url": "{{base_url}}/api/drivers"
+          }
+        },
+        {
+          "name": "Create Driver (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var j = pm.response.json();",
+                  "pm.environment.set('created_driver_id', j.data.driver.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Driver\",\n  \"contact_number\": \"555-0198\",\n  \"address\": \"88 Buendia Ave., Makati\",\n  \"application_date\": \"2026-12-12\"\n}"
+            },
+            "url": "{{base_url}}/api/drivers"
+          }
+        },
+        {
+          "name": "Update Driver (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Driver Updated\",\n  \"contact_number\": \"555-0198\",\n  \"address\": \"90 Buendia Ave., Makati\",\n  \"application_date\": \"2026-12-12\"\n}"
+            },
+            "url": "{{base_url}}/api/drivers/{{created_driver_id}}"
+          }
+        },
+        {
+          "name": "Delete Driver (200 — Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "url": "{{base_url}}/api/drivers/{{created_driver_id}}"
+          }
+        }
+      ]
     }
   ]
 }

@@ -51,3 +51,44 @@ VALUES
     1,
     @admin_id
 );
+
+-- =============================================================================
+-- Sample Fleet Master Data (Phase 3 — Idempotent)
+-- =============================================================================
+
+INSERT INTO `owners` (`name`, `contact_number`, `address`)
+SELECT v.`name`, v.`contact_number`, v.`address`
+FROM (
+    SELECT 'Rivera Transport' AS `name`, '+1 (555) 0102' AS `contact_number`, '210 Katipunan Ave., Quezon City' AS `address`
+    UNION ALL SELECT 'Delgado Holdings', '+1 (555) 0114', '45 Shaw Blvd., Pasig'
+    UNION ALL SELECT 'Santos Fleet',     '+1 (555) 0126', '9 Taft Ave., Manila'
+    UNION ALL SELECT 'Mercado Transit',  '+1 (555) 0138', '61 Ayala Ave., Makati'
+    UNION ALL SELECT 'Cruz Mobility',    '+1 (555) 0149', '17 Ortigas Ave., San Juan'
+) v
+WHERE NOT EXISTS (SELECT 1 FROM `owners` o WHERE o.`name` = v.`name`);
+
+INSERT IGNORE INTO `taxis` (`taxi_number`, `plate_number`, `owner_id`)
+SELECT v.`taxi_number`, v.`plate_number`, o.`id`
+FROM (
+    SELECT 'TX-01' AS `taxi_number`, 'GDX-2841' AS `plate_number`, 'Rivera Transport' AS `owner_name`
+    UNION ALL SELECT 'TX-02', 'GDX-1102', 'Santos Fleet'
+    UNION ALL SELECT 'TX-03', 'MKT-9034', 'Delgado Holdings'
+    UNION ALL SELECT 'TX-04', 'KLM-5527', 'Mercado Transit'
+    UNION ALL SELECT 'TX-05', 'PZT-1188', 'Rivera Transport'
+    UNION ALL SELECT 'TX-06', 'HNR-7310', 'Delgado Holdings'
+) v
+INNER JOIN `owners` o ON o.`name` = v.`owner_name`;
+
+INSERT INTO `drivers` (`name`, `contact_number`, `address`, `application_date`)
+SELECT v.`name`, v.`contact_number`, v.`address`, v.`application_date`
+FROM (
+    SELECT 'A. Bennett' AS `name`, '555-0142' AS `contact_number`, '14 Mabini St., Quezon City'    AS `address`, '2019-03-12' AS `application_date`
+    UNION ALL SELECT 'C. Ortega',  '555-0177', '8 Rizal Ave., Manila',          '2021-06-03'
+    UNION ALL SELECT 'D. Kim',     '555-0129', '27 Luna St., Pasig',            '2023-01-18'
+    UNION ALL SELECT 'M. Adeyemi', '555-0186', '5 Bonifacio Rd., Makati',       '2016-09-09'
+    UNION ALL SELECT 'S. Wallace', '555-0163', '102 Aguinaldo Hwy., Cavite',    '2020-02-22'
+    UNION ALL SELECT 'T. Nguyen',  '555-0191', '33 Del Pilar St., Mandaluyong', '2024-11-04'
+) v
+WHERE NOT EXISTS (
+    SELECT 1 FROM `drivers` d WHERE d.`name` = v.`name` AND d.`contact_number` = v.`contact_number`
+);

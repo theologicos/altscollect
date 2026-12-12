@@ -6,6 +6,9 @@ use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Roles;
 use App\Core\ValidationException;
+use App\Models\Driver;
+use App\Models\Owner;
+use App\Models\Taxi;
 use App\Models\User;
 
 /**
@@ -32,7 +35,12 @@ use App\Models\User;
  */
 class DashboardController extends Controller
 {
-    public function __construct(private User|\Closure $user) {}
+    public function __construct(
+        private User|\Closure $user,
+        private Owner|\Closure $owner,
+        private Taxi|\Closure $taxi,
+        private Driver|\Closure $driver
+    ) {}
 
     /**
      * GET /dashboard — render the whole dashboard.
@@ -58,67 +66,66 @@ class DashboardController extends Controller
             ? null
             : ['tone' => 'flash--' . $storedFlash['type'], 'text' => $storedFlash['text']];
 
-        // -----------------------------------------------------------------
-        // Sample data — replace each section with real queries when
-        // integrating. TODO(backend) markers show the exact swap points.
-        // -----------------------------------------------------------------
+        // Live Phase 3 Fleet Master Data from MySQL
+        $taxiRows   = $this->taxiModel()->findAllWithOwner();
+        $driverRows = $this->driverModel()->findAllOrdered();
+        $ownerRows  = $this->ownerModel()->findAllWithTaxiCount();
 
-        // TODO(backend): seed from the taxis table (taxi_number, plate_number,
-        // owner via owner_id).
-        $taxiUnits = [
-            ['id' => 1, 'unit' => 'TX-01', 'plate' => 'GDX-2841', 'owner' => 'Rivera Transport'],
-            ['id' => 2, 'unit' => 'TX-02', 'plate' => 'GDX-1102', 'owner' => 'Santos Fleet'],
-            ['id' => 3, 'unit' => 'TX-03', 'plate' => 'MKT-9034', 'owner' => 'Delgado Holdings'],
-            ['id' => 4, 'unit' => 'TX-04', 'plate' => 'KLM-5527', 'owner' => 'Mercado Transit'],
-            ['id' => 5, 'unit' => 'TX-05', 'plate' => 'PZT-1188', 'owner' => 'Rivera Transport'],
-            ['id' => 6, 'unit' => 'TX-06', 'plate' => 'HNR-7310', 'owner' => 'Delgado Holdings'],
-        ];
+        $taxiUnits = array_map(static fn (array $row): array => [
+            'id'       => $row['id'],
+            'unit'     => $row['taxi_number'],
+            'plate'    => $row['plate_number'],
+            'owner_id' => $row['owner_id'],
+            'owner'    => $row['owner_name'],
+        ], $taxiRows);
 
-        // $_GET is where a detail page/route can later be wired from the row
-        // buttons (e.g. /dashboard?unit=1 focuses taxi id 1).
         $unitInFocus = isset($_GET['unit']) ? e((string) $_GET['unit']) : '';
+
+        $taxiCount      = count($taxiUnits);
+        $driverCount    = count($driverRows);
+        $ownerCount     = count($ownerRows);
+        $ownersWithTaxi = count(array_unique(array_column($taxiUnits, 'owner_id')));
 
         // Overview stat cards ("of" adds the smaller suffix, e.g. "38 of 96 today").
         // "trend" is 'up', 'down' or '' (no arrow).
         $stats = [
-            ['tone' => 'stat--green',  'icon' => 'banknote', 'label' => "Today's collections", 'value' => money(48760.00), 'of' => '',            'trend' => 'up', 'detail' => '12.4% vs yesterday'],
-            ['tone' => 'stat--violet', 'icon' => 'car',      'label' => 'Registered taxis',    'value' => '6',             'of' => '',            'trend' => '',   'detail' => 'across 4 owners'],
-            ['tone' => 'stat--amber',  'icon' => 'users',    'label' => 'Registered drivers',  'value' => '6',             'of' => '',            'trend' => '',   'detail' => 'on file'],
-            ['tone' => 'stat--slate',  'icon' => 'document', 'label' => 'Open collections',    'value' => '38',            'of' => 'of 96 today', 'trend' => '',   'detail' => 'awaiting close'],
+            ['tone' => 'stat--green',  'icon' => 'banknote', 'label' => "Today's collections", 'value' => money(48760.00),       'of' => '',            'trend' => 'up', 'detail' => 'Sample until Phase 4'],
+            ['tone' => 'stat--violet', 'icon' => 'car',      'label' => 'Registered taxis',    'value' => (string) $taxiCount,   'of' => '',            'trend' => '',   'detail' => "across {$ownersWithTaxi} owner(s)"],
+            ['tone' => 'stat--amber',  'icon' => 'users',    'label' => 'Registered drivers',  'value' => (string) $driverCount, 'of' => '',            'trend' => '',   'detail' => 'on file'],
+            ['tone' => 'stat--slate',  'icon' => 'document', 'label' => 'Open collections',    'value' => '38',                  'of' => 'of 96 today', 'trend' => '',   'detail' => 'Sample until Phase 4'],
         ];
 
         // Sidebar modules. "group" controls the sidebar heading; "count" is optional.
         $modules = [
-            ['id' => 'taxi-management',     'label' => 'Taxi Management',     'icon' => 'car',      'count' => '6',  'group' => 'menu'],
-            ['id' => 'driver-management',   'label' => 'Driver Management',   'icon' => 'users',    'count' => '6',  'group' => 'menu'],
-            ['id' => 'owners',              'label' => 'Owners',              'icon' => 'building', 'count' => '5',  'group' => 'menu'],
+            ['id' => 'taxi-management',     'label' => 'Taxi Management',     'icon' => 'car',      'count' => (string) $taxiCount,   'group' => 'menu'],
+            ['id' => 'driver-management',   'label' => 'Driver Management',   'icon' => 'users',    'count' => (string) $driverCount, 'group' => 'menu'],
+            ['id' => 'owners',              'label' => 'Owners',              'icon' => 'building', 'count' => (string) $ownerCount,  'group' => 'menu'],
             ['id' => 'daily-collections',   'label' => 'Daily Collections',   'icon' => 'banknote', 'count' => '',   'group' => 'menu'],
             ['id' => 'financial-records',   'label' => 'Financial Records',   'icon' => 'wallet',   'count' => '',   'group' => 'menu'],
             ['id' => 'reports',             'label' => 'Reports',             'icon' => 'document', 'count' => '',   'group' => 'menu'],
             ['id' => 'settings',            'label' => 'Settings',            'icon' => 'gear',     'count' => '',   'group' => 'system'],
         ];
 
-        // TODO(backend): seed from the drivers table (name, contact_number,
-        // address, application_date). "initials" is display-only.
-        $drivers = [
-            ['id' => 1, 'initials' => 'AB', 'name' => 'A. Bennett', 'contact' => '555-0142', 'address' => '14 Mabini St., Quezon City',    'applied' => 'Mar 12, 2019'],
-            ['id' => 2, 'initials' => 'CO', 'name' => 'C. Ortega',  'contact' => '555-0177', 'address' => '8 Rizal Ave., Manila',          'applied' => 'Jun 3, 2021'],
-            ['id' => 3, 'initials' => 'DK', 'name' => 'D. Kim',     'contact' => '555-0129', 'address' => '27 Luna St., Pasig',            'applied' => 'Jan 18, 2023'],
-            ['id' => 4, 'initials' => 'MA', 'name' => 'M. Adeyemi', 'contact' => '555-0186', 'address' => '5 Bonifacio Rd., Makati',       'applied' => 'Sep 9, 2016'],
-            ['id' => 5, 'initials' => 'SW', 'name' => 'S. Wallace', 'contact' => '555-0163', 'address' => '102 Aguinaldo Hwy., Cavite',    'applied' => 'Feb 22, 2020'],
-            ['id' => 6, 'initials' => 'TN', 'name' => 'T. Nguyen',  'contact' => '555-0191', 'address' => '33 Del Pilar St., Mandaluyong', 'applied' => 'Nov 4, 2024'],
-        ];
+        $drivers = array_map(static fn (array $row): array => [
+            'id'               => $row['id'],
+            'initials'         => $row['initials'],
+            'name'             => $row['name'],
+            'contact'          => $row['contact_number'],
+            'address'          => $row['address'],
+            'application_date' => $row['application_date'],
+            'applied'          => $row['applied_label'],
+        ], $driverRows);
 
-        // TODO(backend): seed from the owners table (name, contact_number,
-        // address). taxis / open / collected are derived from taxis and
-        // collections, not stored on the owner.
-        $owners = [
-            ['id' => 1, 'name' => 'Rivera Transport', 'contact' => '+1 (555) 0102', 'address' => '210 Katipunan Ave., Quezon City', 'taxis' => 2, 'open' => 2, 'collected' => 14260.00],
-            ['id' => 2, 'name' => 'Delgado Holdings', 'contact' => '+1 (555) 0114', 'address' => '45 Shaw Blvd., Pasig',            'taxis' => 2, 'open' => 1, 'collected' => 11840.00],
-            ['id' => 3, 'name' => 'Santos Fleet',     'contact' => '+1 (555) 0126', 'address' => '9 Taft Ave., Manila',             'taxis' => 1, 'open' => 0, 'collected' => 9420.00],
-            ['id' => 4, 'name' => 'Mercado Transit',  'contact' => '+1 (555) 0138', 'address' => '61 Ayala Ave., Makati',           'taxis' => 1, 'open' => 0, 'collected' => 7980.00],
-            ['id' => 5, 'name' => 'Cruz Mobility',    'contact' => '+1 (555) 0149', 'address' => '17 Ortigas Ave., San Juan',       'taxis' => 0, 'open' => 0, 'collected' => 0.00],
-        ];
+        // open / collected stay 0 until Phase 4 collections table is added.
+        $owners = array_map(static fn (array $row): array => [
+            'id'        => $row['id'],
+            'name'      => $row['name'],
+            'contact'   => $row['contact_number'],
+            'address'   => $row['address'],
+            'taxis'     => $row['taxi_count'],
+            'open'      => 0,
+            'collected' => 0.00,
+        ], $ownerRows);
 
         // TODO(backend): today's collections — typically the newest N rows,
         // newest first. Each row is one collections record: taxi (+ its owner),
@@ -269,8 +276,14 @@ class DashboardController extends Controller
             'record_payment'   => 'overview',
             'post_day_close'   => 'daily-collections',
             'add_taxi'         => 'taxi-management',
+            'update_taxi'      => 'taxi-management',
+            'delete_taxi'      => 'taxi-management',
             'add_driver'       => 'driver-management',
+            'update_driver'    => 'driver-management',
+            'delete_driver'    => 'driver-management',
             'add_owner'        => 'owners',
+            'update_owner'     => 'owners',
+            'delete_owner'     => 'owners',
             'new_entry'        => 'financial-records',
             'save_profile'     => 'settings',
             'save_preferences' => 'settings',
@@ -283,20 +296,369 @@ class DashboardController extends Controller
             return;
         }
 
-        if ($action === 'save_profile') {
-            $this->handleSaveProfile($request);
+        match ($action) {
+            'add_owner'       => $this->handleAddOwner($request),
+            'update_owner'    => $this->handleUpdateOwner($request),
+            'delete_owner'    => $this->handleDeleteOwner($request),
+            'add_taxi'        => $this->handleAddTaxi($request),
+            'update_taxi'     => $this->handleUpdateTaxi($request),
+            'delete_taxi'     => $this->handleDeleteTaxi($request),
+            'add_driver'      => $this->handleAddDriver($request),
+            'update_driver'   => $this->handleUpdateDriver($request),
+            'delete_driver'   => $this->handleDeleteDriver($request),
+            'save_profile'    => $this->handleSaveProfile($request),
+            'update_password' => $this->handleUpdatePassword($request),
+            default           => $this->handlePlaceholder($action, $sectionByAction[$action]),
+        };
+    }
+
+    private function handlePlaceholder(string $action, string $section): void
+    {
+        flash('info', 'Placeholder: "' . $action . '" was received. Persisted data will show here once the next phase is integrated.');
+        $this->redirect('/dashboard#' . $section);
+    }
+
+    private function isCurrentUserAdmin(Request $request): bool
+    {
+        $authUser = $request->session()->get('user');
+        $role     = is_array($authUser) ? (string) ($authUser['role'] ?? '') : '';
+        return Roles::isAdmin($role);
+    }
+
+    private function handleAddOwner(Request $request): void
+    {
+        try {
+            $data = $request->validate([
+                'name'           => 'required|min:2|max:150',
+                'contact_number' => 'required|min:5|max:50',
+                'address'        => 'required|min:5|max:255',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please provide valid owner details.');
+            $this->redirect('/dashboard#owners');
             return;
         }
 
-        if ($action === 'update_password') {
-            $this->handleUpdatePassword($request);
+        $owners = $this->ownerModel();
+        if ($owners->findByName($data['name']) !== null) {
+            flash('error', 'An owner with that name already exists.');
+            $this->redirect('/dashboard#owners');
             return;
         }
 
-        // Placeholder feedback until Phase 3-5 domain handlers are implemented.
-        flash('info', 'Placeholder: "' . $action . '" was received. Persisted data will show here once the backend is integrated.');
+        $created = $owners->createAndFetch($data);
+        if ($created === null) {
+            flash('error', 'Failed to add owner.');
+            $this->redirect('/dashboard#owners');
+            return;
+        }
 
-        $this->redirect('/dashboard#' . $sectionByAction[$action]);
+        flash('success', "Owner '{$created['name']}' added.");
+        $this->redirect('/dashboard#owners');
+    }
+
+    private function handleUpdateOwner(Request $request): void
+    {
+        $id     = (int) $request->input('id', 0);
+        $owners = $this->ownerModel();
+
+        if ($id <= 0 || $owners->findPublicById($id) === null) {
+            flash('error', 'Owner not found.');
+            $this->redirect('/dashboard#owners');
+            return;
+        }
+
+        try {
+            $data = $request->validate([
+                'name'           => 'required|min:2|max:150',
+                'contact_number' => 'required|min:5|max:50',
+                'address'        => 'required|min:5|max:255',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please review owner details.');
+            $this->redirect('/dashboard#owners');
+            return;
+        }
+
+        $existing = $owners->findByName($data['name']);
+        if ($existing !== null && (int) $existing['id'] !== $id) {
+            flash('error', 'Another owner already uses that name.');
+            $this->redirect('/dashboard#owners');
+            return;
+        }
+
+        $owners->update($id, $data);
+        flash('success', "Owner '{$data['name']}' updated.");
+        $this->redirect('/dashboard#owners');
+    }
+
+    private function handleDeleteOwner(Request $request): void
+    {
+        if (!$this->isCurrentUserAdmin($request)) {
+            flash('error', 'Only Fleet Administrators can delete fleet master records.');
+            $this->redirect('/dashboard#owners');
+            return;
+        }
+
+        $id     = (int) $request->input('id', 0);
+        $owners = $this->ownerModel();
+        $owner  = $id > 0 ? $owners->findPublicById($id) : null;
+
+        if ($owner === null) {
+            flash('error', 'Owner not found.');
+            $this->redirect('/dashboard#owners');
+            return;
+        }
+
+        $assigned = $owners->countTaxis($id);
+        if ($assigned > 0) {
+            flash('error', "Cannot delete '{$owner['name']}' while {$assigned} taxi unit(s) remain assigned.");
+            $this->redirect('/dashboard#owners');
+            return;
+        }
+
+        $owners->destroy($id);
+        flash('success', "Owner '{$owner['name']}' deleted.");
+        $this->redirect('/dashboard#owners');
+    }
+
+    private function handleAddTaxi(Request $request): void
+    {
+        try {
+            $data = $request->validate([
+                'taxi_number'  => 'required|min:2|max:50',
+                'plate_number' => 'required|min:3|max:50',
+                'owner_id'     => 'required|numeric',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please provide valid taxi details.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $ownerId     = (int) $data['owner_id'];
+        $taxiNumber  = strtoupper($data['taxi_number']);
+        $plateNumber = strtoupper($data['plate_number']);
+
+        if ($ownerId <= 0 || $this->ownerModel()->findPublicById($ownerId) === null) {
+            flash('error', 'Selected owner does not exist.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $taxis = $this->taxiModel();
+        if ($taxis->findByTaxiNumber($taxiNumber) !== null) {
+            flash('error', "Taxi number '{$taxiNumber}' is already registered.");
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        if ($taxis->findByPlateNumber($plateNumber) !== null) {
+            flash('error', "Plate number '{$plateNumber}' is already registered.");
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $created = $taxis->createAndFetch([
+            'taxi_number'  => $taxiNumber,
+            'plate_number' => $plateNumber,
+            'owner_id'     => $ownerId,
+        ]);
+
+        if ($created === null) {
+            flash('error', 'Failed to add taxi unit.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        flash('success', "Taxi unit '{$created['taxi_number']}' ({$created['plate_number']}) added.");
+        $this->redirect('/dashboard#taxi-management');
+    }
+
+    private function handleUpdateTaxi(Request $request): void
+    {
+        $id    = (int) $request->input('id', 0);
+        $taxis = $this->taxiModel();
+
+        if ($id <= 0 || $taxis->findPublicById($id) === null) {
+            flash('error', 'Taxi unit not found.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        try {
+            $data = $request->validate([
+                'taxi_number'  => 'required|min:2|max:50',
+                'plate_number' => 'required|min:3|max:50',
+                'owner_id'     => 'required|numeric',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please review taxi details.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $ownerId     = (int) $data['owner_id'];
+        $taxiNumber  = strtoupper($data['taxi_number']);
+        $plateNumber = strtoupper($data['plate_number']);
+
+        if ($ownerId <= 0 || $this->ownerModel()->findPublicById($ownerId) === null) {
+            flash('error', 'Selected owner does not exist.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $numOwner = $taxis->findByTaxiNumber($taxiNumber);
+        if ($numOwner !== null && (int) $numOwner['id'] !== $id) {
+            flash('error', "Another unit already uses taxi number '{$taxiNumber}'.");
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $plateOwner = $taxis->findByPlateNumber($plateNumber);
+        if ($plateOwner !== null && (int) $plateOwner['id'] !== $id) {
+            flash('error', "Another unit already uses plate number '{$plateNumber}'.");
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $taxis->update($id, [
+            'taxi_number'  => $taxiNumber,
+            'plate_number' => $plateNumber,
+            'owner_id'     => $ownerId,
+        ]);
+
+        flash('success', "Taxi unit '{$taxiNumber}' updated.");
+        $this->redirect('/dashboard#taxi-management');
+    }
+
+    private function handleDeleteTaxi(Request $request): void
+    {
+        if (!$this->isCurrentUserAdmin($request)) {
+            flash('error', 'Only Fleet Administrators can delete fleet master records.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $id    = (int) $request->input('id', 0);
+        $taxis = $this->taxiModel();
+        $taxi  = $id > 0 ? $taxis->findPublicById($id) : null;
+
+        if ($taxi === null) {
+            flash('error', 'Taxi unit not found.');
+            $this->redirect('/dashboard#taxi-management');
+            return;
+        }
+
+        $taxis->destroy($id);
+        flash('success', "Taxi unit '{$taxi['taxi_number']}' deleted.");
+        $this->redirect('/dashboard#taxi-management');
+    }
+
+    private function handleAddDriver(Request $request): void
+    {
+        try {
+            $data = $request->validate([
+                'name'             => 'required|min:2|max:150',
+                'contact_number'   => 'required|min:5|max:50',
+                'address'          => 'required|min:5|max:255',
+                'application_date' => 'required',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please provide valid driver details.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $data['application_date']);
+        if ($dt === false || $dt->format('Y-m-d') !== $data['application_date']) {
+            flash('error', 'Application date must be a valid YYYY-MM-DD date.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $drivers = $this->driverModel();
+        if ($drivers->findByNameAndContact($data['name'], $data['contact_number']) !== null) {
+            flash('error', 'A driver with that name and contact number already exists.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $created = $drivers->createAndFetch($data);
+        if ($created === null) {
+            flash('error', 'Failed to register driver.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        flash('success', "Driver '{$created['name']}' registered.");
+        $this->redirect('/dashboard#driver-management');
+    }
+
+    private function handleUpdateDriver(Request $request): void
+    {
+        $id      = (int) $request->input('id', 0);
+        $drivers = $this->driverModel();
+
+        if ($id <= 0 || $drivers->findPublicById($id) === null) {
+            flash('error', 'Driver not found.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        try {
+            $data = $request->validate([
+                'name'             => 'required|min:2|max:150',
+                'contact_number'   => 'required|min:5|max:50',
+                'address'          => 'required|min:5|max:255',
+                'application_date' => 'required',
+            ]);
+        } catch (ValidationException $e) {
+            flash('error', reset($e->errors()) ?: 'Please review driver details.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $data['application_date']);
+        if ($dt === false || $dt->format('Y-m-d') !== $data['application_date']) {
+            flash('error', 'Application date must be a valid YYYY-MM-DD date.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $duplicate = $drivers->findByNameAndContact($data['name'], $data['contact_number']);
+        if ($duplicate !== null && (int) $duplicate['id'] !== $id) {
+            flash('error', 'Another driver already uses that name and contact number.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $drivers->update($id, $data);
+        flash('success', "Driver '{$data['name']}' updated.");
+        $this->redirect('/dashboard#driver-management');
+    }
+
+    private function handleDeleteDriver(Request $request): void
+    {
+        if (!$this->isCurrentUserAdmin($request)) {
+            flash('error', 'Only Fleet Administrators can delete fleet master records.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $id      = (int) $request->input('id', 0);
+        $drivers = $this->driverModel();
+        $driver  = $id > 0 ? $drivers->findPublicById($id) : null;
+
+        if ($driver === null) {
+            flash('error', 'Driver not found.');
+            $this->redirect('/dashboard#driver-management');
+            return;
+        }
+
+        $drivers->destroy($id);
+        flash('success', "Driver '{$driver['name']}' deleted.");
+        $this->redirect('/dashboard#driver-management');
     }
 
     private function handleSaveProfile(Request $request): void
@@ -421,5 +783,32 @@ class DashboardController extends Controller
         }
 
         return $this->user;
+    }
+
+    private function ownerModel(): Owner
+    {
+        if ($this->owner instanceof \Closure) {
+            $this->owner = ($this->owner)();
+        }
+
+        return $this->owner;
+    }
+
+    private function taxiModel(): Taxi
+    {
+        if ($this->taxi instanceof \Closure) {
+            $this->taxi = ($this->taxi)();
+        }
+
+        return $this->taxi;
+    }
+
+    private function driverModel(): Driver
+    {
+        if ($this->driver instanceof \Closure) {
+            $this->driver = ($this->driver)();
+        }
+
+        return $this->driver;
     }
 }

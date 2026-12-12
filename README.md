@@ -35,8 +35,8 @@ Taxi fleet, driver remittance, and collection management system built with a cus
      php bin/create-admin.php --name="Fleet Admin" --username=admin2 --email=admin2@altscollect.local --password="StrongPassword123!"
      ```
    - **Option B — phpMyAdmin SQL Import:**
-     1. Import `database/schema.sql` to create `altscollect`, `migrations`, and `users` (pre-registers migrations `001`–`003`).
-     2. Import `database/seed.sql` *(local development only)* to insert the 3 sample dev staff accounts.
+     1. Import `database/schema.sql` to create `altscollect`, `migrations`, `users`, `owners`, `taxis`, and `drivers` (pre-registers migrations `001`–`006`).
+     2. Import `database/seed.sql` *(local development only)* to insert the 3 sample dev staff accounts plus 5 sample owners, 6 taxis, and 6 drivers.
 3. **Install Vite dependencies & build frontend assets:**
    ```powershell
    npm install
@@ -49,7 +49,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
    ```
    *(Or point an Apache VirtualHost `DocumentRoot` to `C:\xampp\htdocs\altscollect\public`; `public/.htaccess` is included for Apache `mod_rewrite`.)*
 
-## Implemented Routes (Phase 2 — Auth, RBAC & User Management)
+## Implemented Routes (Phase 3 — Auth, RBAC, User Management & Fleet Master Data)
 
 - **Public:**
   - `GET /` — Redirects unauthenticated visitors to `/login`, `cashier` to `/cashierdashboard`, and `fleet_administrator`/`operations_manager` to `/dashboard`.
@@ -61,13 +61,14 @@ Taxi fleet, driver remittance, and collection management system built with a cus
   - `POST /logout` — Invalidates session and redirects to `/login` (CSRF-protected).
   - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` — JSON auth APIs.
 - **Role-Protected Workspaces (`RoleMiddleware`):**
-  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; `save_profile` and `update_password` persist to MySQL; role field is read-only/ignored).
+  - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; live MySQL CRUD modals for **Owners**, **Taxis**, and **Drivers**, plus live `save_profile` and `update_password` persistence).
   - `GET /cashierdashboard` — Cashier Desk (`fleet_administrator`, `cashier`).
   - `GET /collections` — Collections History (all 3 authenticated staff roles).
   - `GET /users`, `POST /users`, `POST /users/{id}/update`, `POST /users/{id}/status` — Admin Staff User Management UI (`fleet_administrator` only).
-- **Authenticated Profile & Admin User APIs:**
+- **Authenticated Profile, Admin Users & Fleet Master APIs:**
   - `PUT /api/profile`, `PUT /api/profile/password` — Self profile & password APIs (any authenticated user; cannot self-edit role).
   - `GET /api/users`, `GET /api/users/{id}`, `POST /api/users`, `PUT /api/users/{id}`, `PATCH /api/users/{id}/status` — Admin Staff CRUD API (`fleet_administrator` only).
+  - `GET/POST/PUT/DELETE /api/owners*`, `/api/taxis*`, `/api/drivers*` — Fleet Master Data REST APIs (`GET` all staff; `POST`/`PUT` Admin & Ops Manager; `DELETE` Admin only).
 
 ## Documentation & Postman
 

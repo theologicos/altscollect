@@ -67,3 +67,30 @@ Executed against a dedicated temporary database (`altscollect_sql_verify`) witho
 - `database/seed.sql` executed twice cleanly via `mysql.exe` (idempotent insertion of `admin`, `opsmanager`, `cashier01`, with `created_by` FK linked to `admin`).
 - PHP `password_verify()` passed against all 3 imported hashes (`admin@example.com`, `ops@altscollect.local`, `cashier@altscollect.local`).
 - Temporary database `altscollect_sql_verify` dropped cleanly afterward (`SHOW DATABASES LIKE 'altscollect_sql_verify'` empty).
+
+---
+
+## Phase 3 Verification — Fleet Master Data (Executed Against XAMPP MySQL `127.0.0.1:3306`, `altscollect`)
+
+### 1. Migrations, Seeder & phpMyAdmin SQL Import
+- `php bin/migrate.php` (run 1): `Migrated: 004_create_owners_table.php`, `005_create_taxis_table.php`, `006_create_drivers_table.php` (exit 0).
+- `php bin/migrate.php` (run 2): Empty output / idempotent no-op (exit 0).
+- `php bin/seed.php` (run 1 & run 2): Idempotently seeded `5` owners, `6` taxis, and `6` drivers alongside the `3` dev user accounts; second run skipped all existing rows cleanly (`users=3, owners=5, taxis=6, drivers=6`).
+- Temporary DB SQL verification (`altscollect_sql_verify`): `database/schema.sql` (2 runs) and `database/seed.sql` (2 runs) verified (`mig_cnt=6, users_cnt=3, owners_cnt=5, taxis_cnt=6, drivers_cnt=6`), then dropped (`TEMP_DB_CLEANUP=CLEAN`).
+
+### 2. Vite Build & PHP Syntax Lint
+- `npm.cmd run build` (`vite v8.3.8`): Passed in 136 ms, 0 warnings, 10 modules transformed (9 entry bundles generated in `public/build/.vite/manifest.json`, including `dashboard-KgV1CudY.css` 21.90 kB and `dashboard-DbdfVyAQ.js` 3.41 kB).
+- `php -l` across all 57 `.php` files (excluding `vendor`/`node_modules`): **57 / 57 passed (`FAILED=0`)**.
+
+### 3. Live End-to-End HTTP, RBAC, Fleet CRUD API & Web Dashboard Run (31/31 Checks Passed)
+Executed via `php -S 127.0.0.1:8087 -t public` backed by live MySQL (`altscollect`):
+- **Cashier Role (`cashier@altscollect.local`):** `GET /api/{owners,taxis,drivers}` → `200`; `POST` and `DELETE` → `403 Forbidden`.
+- **Operations Manager Role (`ops@altscollect.local`):** `POST /api/drivers` → `201`; `PUT /api/drivers/{id}` → `200`; `DELETE /api/drivers/{id}` → `403`; `GET /dashboard` → `200` (omits admin-only delete buttons); web `POST /dashboard/action` `delete_driver` blocked cleanly (`302`).
+- **Fleet Administrator (`admin@example.com`):**
+  - `DELETE /api/drivers/{id}` → `200`; invalid `application_date` → `422`.
+  - `POST /api/owners` → `201`; duplicate owner name → `409`.
+  - `POST /api/taxis` invalid `owner_id` → `422`; valid lowercase create → `201` with uppercase `TX-99` / `VER-9901` normalization; duplicate `taxi_number` & `plate_number` → `409`.
+  - `DELETE /api/owners/{id}` while taxi still assigned → `409 Conflict`.
+  - `PUT /api/taxis/{id}` → `200`; `GET /dashboard` → `200` rendering live `VER-9902` / `Verify Owner Alpha` and built `dashboard.js` (`200`).
+  - Web `POST /dashboard/action` `delete_taxi` → `302 /dashboard#taxi-management`; subsequent `DELETE /api/owners/{id}` → `200`.
+  - Temporary verification rows removed; final DB counts verified (`users=3, owners=5, taxis=6, drivers=6`, `VERIFICATION_FAILURES=0`).

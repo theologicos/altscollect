@@ -24,6 +24,9 @@
 | `GET /cashierdashboard` | Redirect / `401` | Allow | `403` | Allow |
 | `GET /collections` | Redirect / `401` | Allow | Allow | Allow |
 | `GET /users`, `POST /users*`, `/api/users*` | Redirect / `401` | `403` | `403` | Allow |
+| `GET /api/owners*`, `/api/taxis*`, `/api/drivers*` | `401` | Allow | Allow | Allow |
+| `POST` / `PUT` `/api/{owners,taxis,drivers}` | `401` | `403` | Allow | Allow |
+| `DELETE /api/{owners,taxis,drivers}/{id}` | `401` | `403` | `403` | Allow |
 
 ---
 
@@ -127,3 +130,33 @@ All `/api/users*` endpoints require `AuthMiddleware` and `RoleMiddleware(['fleet
 - **Body:** `{"is_active": false}` (or omits `is_active` to toggle current boolean state).
 - **Guards:** Rejects self-deactivation and rejects deactivating the last active `fleet_administrator` (`422`).
 - **Responses:** `200 OK` (`data.user`), `400`, `403`, `404`, `422`.
+
+---
+
+## Fleet Master Data APIs (Phase 3)
+
+All endpoints require `AuthMiddleware`. Read endpoints (`GET`) allow all 3 staff roles; `POST`/`PUT` allow `fleet_administrator` and `operations_manager` (`+ CsrfMiddleware`); `DELETE` allows `fleet_administrator` only (`+ CsrfMiddleware`).
+
+### Owners (`/api/owners`)
+
+- `GET /api/owners` — List all owners with derived `taxi_count`.
+- `GET /api/owners/{id}` — Retrieve single owner (`400` / `404` on invalid/missing ID).
+- `POST /api/owners` — Body: `{"name": "...", "contact_number": "...", "address": "..."}`. Returns `201 Created`, `409` on duplicate owner name, `422` on validation failure.
+- `PUT /api/owners/{id}` — Updates owner details (`200`, `400`, `404`, `409`, `422`).
+- `DELETE /api/owners/{id}` — Deletes owner (`200`), or returns `409 Conflict` if any taxis remain assigned to that owner.
+
+### Taxis (`/api/taxis`)
+
+- `GET /api/taxis` — List all taxi units joined with `owner_name`.
+- `GET /api/taxis/{id}` — Retrieve single taxi (`400` / `404`).
+- `POST /api/taxis` — Body: `{"taxi_number": "TX-07", "plate_number": "ABC-1234", "owner_id": 1}`. `taxi_number` and `plate_number` are normalized to uppercase; checks `owner_id` exists (`422` if missing) and enforces uniqueness (`409` on duplicate). Returns `201 Created`.
+- `PUT /api/taxis/{id}` — Updates taxi (`200`, `400`, `404`, `409`, `422`).
+- `DELETE /api/taxis/{id}` — Deletes taxi (`200`, `400`, `403`, `404`).
+
+### Drivers (`/api/drivers`)
+
+- `GET /api/drivers` — List all registered drivers with computed `initials` and formatted `applied_label`.
+- `GET /api/drivers/{id}` — Retrieve single driver (`400` / `404`).
+- `POST /api/drivers` — Body: `{"name": "...", "contact_number": "...", "address": "...", "application_date": "YYYY-MM-DD"}`. Enforces strict `YYYY-MM-DD` date validation (`422`) and uniqueness of `(name, contact_number)` (`409`). Returns `201 Created`.
+- `PUT /api/drivers/{id}` — Updates driver (`200`, `400`, `404`, `409`, `422`).
+- `DELETE /api/drivers/{id}` — Deletes driver (`200`, `400`, `403`, `404`).

@@ -1,8 +1,11 @@
 <?php
 
 use App\Controllers\Api\AuthApiController;
+use App\Controllers\Api\DriverApiController;
 use App\Controllers\Api\HealthController;
+use App\Controllers\Api\OwnerApiController;
 use App\Controllers\Api\ProfileApiController;
+use App\Controllers\Api\TaxiApiController;
 use App\Controllers\Api\UserApiController;
 use App\Controllers\AuthController;
 use App\Controllers\CashierController;
@@ -112,6 +115,80 @@ $router->put('/api/users/{id}', [UserApiController::class, 'update'], [
     CsrfMiddleware::class,
 ]);
 $router->patch('/api/users/{id}/status', [UserApiController::class, 'toggleStatus'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+
+// Fleet Master Data APIs (Phase 3)
+// Read: All authenticated staff; Write: Fleet Admin + Ops Manager; Delete: Fleet Admin only
+$router->get('/api/owners', [OwnerApiController::class, 'index'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->get('/api/owners/{id}', [OwnerApiController::class, 'show'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->post('/api/owners', [OwnerApiController::class, 'store'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+    CsrfMiddleware::class,
+]);
+$router->put('/api/owners/{id}', [OwnerApiController::class, 'update'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+    CsrfMiddleware::class,
+]);
+$router->delete('/api/owners/{id}', [OwnerApiController::class, 'destroy'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+
+$router->get('/api/taxis', [TaxiApiController::class, 'index'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->get('/api/taxis/{id}', [TaxiApiController::class, 'show'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->post('/api/taxis', [TaxiApiController::class, 'store'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+    CsrfMiddleware::class,
+]);
+$router->put('/api/taxis/{id}', [TaxiApiController::class, 'update'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+    CsrfMiddleware::class,
+]);
+$router->delete('/api/taxis/{id}', [TaxiApiController::class, 'destroy'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
+    CsrfMiddleware::class,
+]);
+
+$router->get('/api/drivers', [DriverApiController::class, 'index'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->get('/api/drivers/{id}', [DriverApiController::class, 'show'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, Roles::ALL],
+]);
+$router->post('/api/drivers', [DriverApiController::class, 'store'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+    CsrfMiddleware::class,
+]);
+$router->put('/api/drivers/{id}', [DriverApiController::class, 'update'], [
+    AuthMiddleware::class,
+    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
+    CsrfMiddleware::class,
+]);
+$router->delete('/api/drivers/{id}', [DriverApiController::class, 'destroy'], [
     AuthMiddleware::class,
     [RoleMiddleware::class, [Roles::FLEET_ADMIN]],
     CsrfMiddleware::class,

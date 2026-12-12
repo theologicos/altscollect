@@ -1,0 +1,134 @@
+/**
+ * dashboard.js — progressive enhancement for Fleet Master Data modals & filtering.
+ */
+(function () {
+    function openDialogById(id) {
+        var dialog = document.getElementById(id);
+        if (dialog && typeof dialog.showModal === 'function') {
+            dialog.showModal();
+        }
+    }
+
+    function closeDialogById(id) {
+        var dialog = document.getElementById(id);
+        if (dialog && typeof dialog.close === 'function') {
+            dialog.close();
+        }
+    }
+
+    document.querySelectorAll('[data-open-dialog]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            openDialogById(btn.getAttribute('data-open-dialog'));
+        });
+    });
+
+    document.querySelectorAll('[data-close-dialog]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            closeDialogById(btn.getAttribute('data-close-dialog'));
+        });
+    });
+
+    document.querySelectorAll('dialog.fleet-dialog').forEach(function (dialog) {
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog && typeof dialog.close === 'function') {
+                dialog.close();
+            }
+        });
+    });
+
+    // Edit Taxi modal prefill
+    document.querySelectorAll('[data-edit-taxi]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('edit-taxi-id').value = btn.getAttribute('data-id') || '';
+            document.getElementById('edit-taxi-number').value = btn.getAttribute('data-taxi-number') || '';
+            document.getElementById('edit-plate-number').value = btn.getAttribute('data-plate-number') || '';
+            document.getElementById('edit-taxi-owner-id').value = btn.getAttribute('data-owner-id') || '';
+            openDialogById('edit-taxi-dialog');
+        });
+    });
+
+    // Edit Driver modal prefill
+    document.querySelectorAll('[data-edit-driver]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('edit-driver-id').value = btn.getAttribute('data-id') || '';
+            document.getElementById('edit-driver-name').value = btn.getAttribute('data-name') || '';
+            document.getElementById('edit-driver-contact').value = btn.getAttribute('data-contact') || '';
+            document.getElementById('edit-driver-address').value = btn.getAttribute('data-address') || '';
+            document.getElementById('edit-driver-applied').value = btn.getAttribute('data-applied') || '';
+            openDialogById('edit-driver-dialog');
+        });
+    });
+
+    // Edit Owner modal prefill
+    document.querySelectorAll('[data-edit-owner]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('edit-owner-id').value = btn.getAttribute('data-id') || '';
+            document.getElementById('edit-owner-name').value = btn.getAttribute('data-name') || '';
+            document.getElementById('edit-owner-contact').value = btn.getAttribute('data-contact') || '';
+            document.getElementById('edit-owner-address').value = btn.getAttribute('data-address') || '';
+            openDialogById('edit-owner-dialog');
+        });
+    });
+
+    // Confirm delete forms
+    document.querySelectorAll('[data-confirm-delete]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            var label = form.getAttribute('data-confirm-delete') || 'this record';
+            if (!window.confirm('Delete ' + label + '? This cannot be undone.')) {
+                event.preventDefault();
+            }
+        });
+    });
+
+    // Section Filter Bar Toggle
+    document.querySelectorAll('[data-toggle-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var bar = document.getElementById(btn.getAttribute('data-toggle-filter'));
+            if (!bar) {
+                return;
+            }
+            var willShow = bar.hasAttribute('hidden');
+            if (willShow) {
+                bar.removeAttribute('hidden');
+                var input = bar.querySelector('input');
+                if (input) {
+                    input.focus();
+                }
+            } else {
+                var field = bar.querySelector('input');
+                if (field && field.value !== '') {
+                    field.value = '';
+                    field.dispatchEvent(new Event('input'));
+                }
+                bar.setAttribute('hidden', '');
+            }
+        });
+    });
+
+    function filterTbody(tbody, query) {
+        if (!tbody) {
+            return;
+        }
+        var q = query.trim().toLowerCase();
+        tbody.querySelectorAll('tr[data-search-row]').forEach(function (row) {
+            var haystack = (row.textContent || '').toLowerCase();
+            row.hidden = q !== '' && haystack.indexOf(q) === -1;
+        });
+    }
+
+    document.querySelectorAll('[data-table-filter]').forEach(function (input) {
+        input.addEventListener('input', function () {
+            var tbody = document.getElementById(input.getAttribute('data-table-filter'));
+            filterTbody(tbody, input.value);
+        });
+    });
+
+    var globalSearch = document.querySelector('.topbar input[name="q"]');
+    if (globalSearch) {
+        globalSearch.addEventListener('input', function () {
+            ['taxi-table-body', 'driver-table-body', 'owner-table-body'].forEach(function (tbodyId) {
+                filterTbody(document.getElementById(tbodyId), globalSearch.value);
+            });
+        });
+    }
+})();

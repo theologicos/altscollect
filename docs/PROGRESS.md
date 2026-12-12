@@ -12,8 +12,8 @@
   - `public/.htaccess` present for Apache `mod_rewrite` (`DocumentRoot` → `public/` or `php -S localhost:8000 -t public`).
 - **Database & Migration Status:**
   - Local gitignored `.env` configured for `127.0.0.1:3306` (`DB_NAME=altscollect`).
-  - Migrations `001_create_users_table.php`, `002_add_test_user.php`, and `003_update_users_for_rbac.php` executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`).
-  - Development accounts seeded via `bin/seed.php` (`admin`, `opsmanager`, `cashier01`).
+  - Migrations `001_create_users_table.php`, `002_add_test_user.php`, and `003_update_users_for_rbac.php` plus `004_create_owners_table.php`, `005_create_taxis_table.php`, and `006_create_drivers_table.php` executed cleanly against XAMPP MySQL (`127.0.0.1:3306`, `altscollect`).
+  - Development accounts (`admin`, `opsmanager`, `cashier01`) and fleet master data (`5` owners, `6` taxis, `6` drivers) seeded via `bin/seed.php` and synchronized with phpMyAdmin SQL files (`database/schema.sql`, `database/seed.sql`).
 
 ---
 
@@ -75,6 +75,13 @@
 - **Documentation & Postman:** Added `docs/DATABASE.md`, `docs/API.md`, `docs/TEST_LOG.md`, updated `docs/DESIGN_PROPOSALS.md` and `README.md`, and created `docs/postman/AltsCollect.postman_collection.json` + `.example.json` environment.
 - **Verification:** `npm run build` (135 ms, 0 warnings), 48/48 `php -l` pass, and 47/47 live HTTP/API/DB checks passed (see [TEST_LOG.md](TEST_LOG.md)).
 
-## 5. Next Steps — Phase 3
+## 5. Phase 3 — Fleet Master Data: Owners, Taxis & Drivers (Completed)
 
-- Implement **Fleet Master Data** (`owners`, `taxis`, `drivers` migrations, PDO models, API + web CRUD controllers, dashboard wiring, and Postman tests) using the enforced RBAC matrix.
+- **Migrations & SQL Sync:** Added `004_create_owners_table.php`, `005_create_taxis_table.php` (`fk_taxis_owner_id` `ON DELETE RESTRICT`), and `006_create_drivers_table.php`; updated `database/schema.sql`, `database/seed.sql`, and `bin/seed.php`.
+- **Models & APIs:** Created `Owner`, `Taxi`, and `Driver` PDO models plus `OwnerApiController`, `TaxiApiController`, and `DriverApiController` with RBAC enforcement (`GET` all staff, `POST`/`PUT` Admin & Ops Manager, `DELETE` Admin only), FK checks, and duplicate conflict protection (`409`).
+- **Live Dashboard Wiring:** Replaced sample fleet arrays in `DashboardController` with live MySQL queries, added Create/Edit `<dialog>` modals and Admin-only Delete actions in `dashboard/index.php`, added Vite-bundled `resources/js/dashboard.js` and modal CSS in `dashboard.css`.
+- **Documentation & Postman:** Updated `docs/DATABASE.md`, `docs/API.md`, `README.md`, and added `05 - Owners CRUD`, `06 - Taxis CRUD`, and `07 - Drivers CRUD` to `docs/postman/AltsCollect.postman_collection.json`.
+
+## 6. Next Steps — Phase 4
+
+- Implement **Cashier Desk, Daily Collections & Configurable Split Settings** (`collection_split_settings`, `collections` with **Option A: Snapshot at Creation**, transactional calculation using integer centavo arithmetic, Cashier Desk & Collections History wiring, Print Receipts modal, and Postman financial tests).

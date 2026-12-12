@@ -13,6 +13,9 @@ require_once BOOTSTRAP_PATH . '/autoload.php';
 
 use App\Core\Database;
 use App\Core\Roles;
+use App\Models\Driver;
+use App\Models\Owner;
+use App\Models\Taxi;
 use App\Models\User;
 
 $env = strtolower((string) ($_ENV['APP_ENV'] ?? 'local'));
@@ -84,6 +87,88 @@ foreach ($seedAccounts as $account) {
     }
 
     echo "Seeded {$created['role']}: {$created['username']} ({$created['email']})\n";
+}
+
+$owners  = new Owner($pdo);
+$taxis   = new Taxi($pdo);
+$drivers = new Driver($pdo);
+
+$seedOwners = [
+    ['name' => 'Rivera Transport', 'contact_number' => '+1 (555) 0102', 'address' => '210 Katipunan Ave., Quezon City'],
+    ['name' => 'Delgado Holdings', 'contact_number' => '+1 (555) 0114', 'address' => '45 Shaw Blvd., Pasig'],
+    ['name' => 'Santos Fleet',     'contact_number' => '+1 (555) 0126', 'address' => '9 Taft Ave., Manila'],
+    ['name' => 'Mercado Transit',  'contact_number' => '+1 (555) 0138', 'address' => '61 Ayala Ave., Makati'],
+    ['name' => 'Cruz Mobility',    'contact_number' => '+1 (555) 0149', 'address' => '17 Ortigas Ave., San Juan'],
+];
+
+$ownerMap = [];
+foreach ($seedOwners as $row) {
+    $existing = $owners->findByName($row['name']);
+    if ($existing !== null) {
+        $ownerMap[$row['name']] = (int) $existing['id'];
+        echo "Skipped existing owner: {$row['name']}\n";
+        continue;
+    }
+
+    $created = $owners->createAndFetch($row);
+    if ($created === null) {
+        fwrite(STDERR, "Failed to seed owner {$row['name']}\n");
+        exit(1);
+    }
+    $ownerMap[$row['name']] = (int) $created['id'];
+    echo "Seeded owner: {$created['name']}\n";
+}
+
+$seedTaxis = [
+    ['taxi_number' => 'TX-01', 'plate_number' => 'GDX-2841', 'owner' => 'Rivera Transport'],
+    ['taxi_number' => 'TX-02', 'plate_number' => 'GDX-1102', 'owner' => 'Santos Fleet'],
+    ['taxi_number' => 'TX-03', 'plate_number' => 'MKT-9034', 'owner' => 'Delgado Holdings'],
+    ['taxi_number' => 'TX-04', 'plate_number' => 'KLM-5527', 'owner' => 'Mercado Transit'],
+    ['taxi_number' => 'TX-05', 'plate_number' => 'PZT-1188', 'owner' => 'Rivera Transport'],
+    ['taxi_number' => 'TX-06', 'plate_number' => 'HNR-7310', 'owner' => 'Delgado Holdings'],
+];
+
+foreach ($seedTaxis as $row) {
+    $existing = $taxis->findByTaxiNumber($row['taxi_number']) ?? $taxis->findByPlateNumber($row['plate_number']);
+    if ($existing !== null) {
+        echo "Skipped existing taxi: {$row['taxi_number']}\n";
+        continue;
+    }
+
+    $created = $taxis->createAndFetch([
+        'taxi_number'  => $row['taxi_number'],
+        'plate_number' => $row['plate_number'],
+        'owner_id'     => $ownerMap[$row['owner']],
+    ]);
+    if ($created === null) {
+        fwrite(STDERR, "Failed to seed taxi {$row['taxi_number']}\n");
+        exit(1);
+    }
+    echo "Seeded taxi: {$created['taxi_number']} ({$created['plate_number']})\n";
+}
+
+$seedDrivers = [
+    ['name' => 'A. Bennett', 'contact_number' => '555-0142', 'address' => '14 Mabini St., Quezon City',    'application_date' => '2019-03-12'],
+    ['name' => 'C. Ortega',  'contact_number' => '555-0177', 'address' => '8 Rizal Ave., Manila',          'application_date' => '2021-06-03'],
+    ['name' => 'D. Kim',     'contact_number' => '555-0129', 'address' => '27 Luna St., Pasig',            'application_date' => '2023-01-18'],
+    ['name' => 'M. Adeyemi', 'contact_number' => '555-0186', 'address' => '5 Bonifacio Rd., Makati',       'application_date' => '2016-09-09'],
+    ['name' => 'S. Wallace', 'contact_number' => '555-0163', 'address' => '102 Aguinaldo Hwy., Cavite',    'application_date' => '2020-02-22'],
+    ['name' => 'T. Nguyen',  'contact_number' => '555-0191', 'address' => '33 Del Pilar St., Mandaluyong', 'application_date' => '2024-11-04'],
+];
+
+foreach ($seedDrivers as $row) {
+    $existing = $drivers->findByNameAndContact($row['name'], $row['contact_number']);
+    if ($existing !== null) {
+        echo "Skipped existing driver: {$row['name']}\n";
+        continue;
+    }
+
+    $created = $drivers->createAndFetch($row);
+    if ($created === null) {
+        fwrite(STDERR, "Failed to seed driver {$row['name']}\n");
+        exit(1);
+    }
+    echo "Seeded driver: {$created['name']}\n";
 }
 
 echo "Development seed complete.\n";

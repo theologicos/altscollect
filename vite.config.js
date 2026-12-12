@@ -66,6 +66,7 @@ export default defineConfig({
                 'resources/css/team.css',
                 'resources/css/users.css',
                 'resources/js/mobile-nav.js',
+                'resources/js/dashboard.js',
             ],
         },
     },
