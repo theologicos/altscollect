@@ -105,6 +105,19 @@ body:has(#settings:target) .nav-link[href="#settings"] {
     font-weight: 600;
 }
 
+body:not(:has(.module:target)) .mobile-quick-nav .quick-pill[href="#overview"],
+body:has(#taxi-management:target) .mobile-quick-nav .quick-pill[href="#taxi-management"],
+body:has(#driver-management:target) .mobile-quick-nav .quick-pill[href="#driver-management"],
+body:has(#owners:target) .mobile-quick-nav .quick-pill[href="#owners"],
+body:has(#daily-collections:target) .mobile-quick-nav .quick-pill[href="#daily-collections"],
+body:has(#financial-records:target) .mobile-quick-nav .quick-pill[href="#financial-records"],
+body:has(#reports:target) .mobile-quick-nav .quick-pill[href="#reports"],
+body:has(#settings:target) .mobile-quick-nav .quick-pill[href="#settings"] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+}
+
 /* Sidebar tabs: show one section at a time. The sidebar links point at
    #section ids, so the targeted section is the only one shown; with no
    section targeted (plain /dashboard) only Overview is shown. */
@@ -1131,19 +1144,56 @@ form {
     }
 }
 
+@media (max-width: 1120px) {
+    .topbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px 22px;
+    }
+
+    .topbar-actions {
+        flex: 1 1 auto;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .search {
+        width: clamp(180px, 28vw, 260px);
+    }
+
+    .content {
+        padding: 24px 22px 40px;
+    }
+}
+
 @media (max-width: 1024px) {
     .module-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .fin-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fin-card--primary {
+        grid-column: 1 / -1;
     }
 }
 
 @media (max-width: 960px) {
+    .topbar-actions {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+    }
+
+    .search {
+        flex: 1 1 220px;
+        width: auto;
+    }
+
     .module,
-    .stat-grid {
+    .stat-grid,
+    .overview-section {
         scroll-margin-top: 132px;
     }
 }
@@ -1178,8 +1228,16 @@ form {
 
     .search input,
     .field input,
-    .field select {
+    .field select,
+    .section-filter-bar input,
+    dialog.fleet-dialog input,
+    dialog.fleet-dialog select {
         font-size: 16px;
+    }
+
+    .section-filter-bar input {
+        max-width: none;
+        min-height: 44px;
     }
 
     .topbar-actions .icon-btn,
@@ -1201,12 +1259,13 @@ form {
     }
 
     .content {
-        gap: 32px;
+        gap: 30px;
         padding: 20px 16px 36px;
     }
 
     .module,
-    .stat-grid {
+    .stat-grid,
+    .overview-section {
         scroll-margin-top: 146px;
     }
 
@@ -1222,6 +1281,7 @@ form {
 
     .module-actions .inline-form .btn {
         width: 100%;
+        min-height: 42px;
     }
 
     .fin-grid,
@@ -1229,6 +1289,10 @@ form {
     .form-grid,
     .form-grid--three {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fin-card--primary {
+        grid-column: auto;
     }
 
     .settings-grid {
@@ -1241,6 +1305,39 @@ form {
 }
 
 @media (max-width: 640px) {
+    .panel {
+        padding: 16px;
+    }
+
+    .panel--flush {
+        padding: 0;
+    }
+
+    .report-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .row-action-group {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .row-action-group .btn--sm,
+    .overview-panel-links .btn--sm,
+    .report-actions .btn--sm {
+        min-height: 40px;
+        padding: 0 14px;
+    }
+
+    .fleet-dialog__foot {
+        flex-direction: column-reverse;
+    }
+
+    .fleet-dialog__foot .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
     .panel--flush .table-wrap {
         overflow-x: visible;
     }
@@ -1264,6 +1361,10 @@ form {
         gap: 8px;
         padding: 14px 16px;
         border-bottom: 1px solid var(--border);
+    }
+
+    .panel--flush tbody tr[hidden] {
+        display: none;
     }
 
     .panel--flush tbody tr:last-child {
@@ -1362,6 +1463,19 @@ form {
     .settings-actions .btn {
         flex: 1 1 auto;
         min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 }
 
@@ -1530,6 +1644,14 @@ body.profile-page .content > section {
         left: auto;
         bottom: auto;
         margin: 0;
+    }
+
+    @media (max-width: 480px) {
+        [popover].alerts-popover {
+            left: 12px;
+            right: 12px;
+            width: auto;
+        }
     }
 }
 

@@ -200,6 +200,13 @@ h1 {
     text-decoration: underline;
 }
 
+.submit-button:focus-visible,
+.text-link:focus-visible,
+.brand:focus-visible {
+    outline: 2px solid #5968d9;
+    outline-offset: 2px;
+}
+
 .submit-button {
     display: flex;
     min-height: 49px;
@@ -288,5 +295,21 @@ h1 {
     .signup .text-link {
         display: inline-block;
         padding: 6px 4px;
+    }
+}
+
+@media (max-height: 560px) {
+    .page {
+        align-content: start;
+        padding: 16px 14px 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 }

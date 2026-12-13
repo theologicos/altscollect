@@ -9,20 +9,29 @@ $roleLabel = $roleLabel ?? 'Staff';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>403 Forbidden — ALTSCOLLECT</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            min-width: 320px;
+            margin: 0;
+            font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+        }
         .forbidden-shell {
             min-height: 100vh;
+            min-height: 100dvh;
             display: grid;
             place-items: center;
-            padding: 24px;
-            background: var(--bg-canvas, #f6f7f9);
+            padding: 20px 16px;
+            background: var(--bg-canvas, #f3f5fb);
         }
         .forbidden-card {
             max-width: 460px;
             width: 100%;
             background: #ffffff;
-            border: 1px solid var(--border, #e5e7eb);
+            border: 1px solid var(--border, #e1e4ee);
             border-radius: 16px;
-            padding: 32px;
+            padding: 32px 28px;
             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
             text-align: center;
         }
@@ -40,14 +49,14 @@ $roleLabel = $roleLabel ?? 'Staff';
         }
         .forbidden-card h1 {
             margin: 0 0 10px;
-            font-size: 24px;
-            color: var(--ink, #111827);
+            font-size: clamp(21px, 5vw, 24px);
+            color: var(--ink, #242a3c);
         }
         .forbidden-card p {
             margin: 0 0 24px;
-            color: var(--ink-muted, #4b5563);
+            color: var(--ink-muted, #5d6478);
             line-height: 1.55;
-            font-size: 15px;
+            font-size: 14.5px;
         }
         .forbidden-actions {
             display: flex;
@@ -59,9 +68,10 @@ $roleLabel = $roleLabel ?? 'Staff';
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 10px 18px;
+            min-height: 44px;
+            padding: 10px 20px;
             border-radius: 10px;
-            background: #111827;
+            background: #012b00;
             color: #ffffff;
             text-decoration: none;
             font-weight: 600;
@@ -69,6 +79,14 @@ $roleLabel = $roleLabel ?? 'Staff';
         }
         .forbidden-btn:hover {
             opacity: 0.92;
+        }
+        @media (max-width: 480px) {
+            .forbidden-card {
+                padding: 24px 18px;
+            }
+            .forbidden-btn {
+                width: 100%;
+            }
         }
     </style>
 </head>
