@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap");
+@import "./sidebar.css";
 @import "./searchable-select.css";
 
 * {
@@ -89,144 +90,7 @@ legend {
     border: 0;
 }
 
-/* ============ Layout ============ */
-
-.dashboard {
-    display: grid;
-    grid-template-columns: 264px minmax(0, 1fr);
-    min-height: 100vh;
-}
-
-.workspace {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-/* ============ Sidebar ============ */
-
-.sidebar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-    height: 100vh;
-    padding: 24px 16px 16px;
-    background: linear-gradient(180deg, #043a0c, var(--primary) 78%);
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.sidebar-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.icon-btn.sidebar-close {
-    display: none;
-}
-
-.nav-backdrop[hidden] {
-    display: none;
-}
-
-.nav-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 45;
-    background: rgba(16, 24, 40, 0.52);
-    backdrop-filter: blur(2px);
-}
-
-.brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: #fff;
-    font-family: "Manrope", sans-serif;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    text-decoration: none;
-}
-
-.brand-mark {
-    display: grid;
-    width: 30px;
-    height: 30px;
-    place-items: center;
-    border-radius: 9px;
-    background: var(--brand-accent);
-    color: var(--brand-accent-ink);
-    font-size: 15px;
-    font-weight: 800;
-}
-
-.nav {
-    display: grid;
-    flex: 1;
-    align-content: start;
-    gap: 4px;
-    overflow-y: auto;
-    --scrollbar-thumb: rgba(255, 255, 255, 0.36);
-    --scrollbar-track: transparent;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-@supports not (scrollbar-color: auto) {
-    .nav {
-        scrollbar-width: auto;
-    }
-
-    .nav::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .nav::-webkit-scrollbar-thumb {
-        border-radius: 999px;
-        background: var(--scrollbar-thumb);
-    }
-
-    .nav::-webkit-scrollbar-track {
-        background: var(--scrollbar-track);
-    }
-}
-
-.nav-label {
-    margin: 14px 0 6px;
-    padding-left: 12px;
-    color: rgba(255, 255, 255, 0.42);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 1.4px;
-    text-transform: uppercase;
-}
-
-.nav-label:first-child {
-    margin-top: 0;
-}
-
-.nav-link {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 13.5px;
-    font-weight: 500;
-    text-decoration: none;
-    transition: background 160ms ease, color 160ms ease;
-}
-
-.nav-link:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-}
+/* ============ Dashboard Tab Highlighting & Section Visibility ============ */
 
 body:not(:has(.module:target)) .nav-link.is-active,
 body:has(#taxi-management:target) .nav-link[href="#taxi-management"],
@@ -253,69 +117,6 @@ body:has(#settings:target) .nav-link[href="#settings"] {
    the top instead of scrolling its heading under the sticky top bar. */
 .content > section:target {
     scroll-margin-top: 100vh;
-}
-
-.nav-icon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    opacity: 0.9;
-}
-
-.nav-count {
-    margin-left: auto;
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.14);
-    color: rgba(255, 255, 255, 0.85);
-    font-family: "DM Sans", sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-.sidebar-user {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.logout-form {
-    display: contents;
-}
-
-.avatar {
-    display: grid;
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--brand-accent);
-    color: var(--brand-accent-ink);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.user-meta {
-    display: grid;
-    min-width: 0;
-    line-height: 1.3;
-}
-
-.user-meta strong {
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.user-meta small {
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 11.5px;
 }
 
 /* ============ Buttons & icon buttons ============ */
@@ -413,20 +214,6 @@ body:has(#settings:target) .nav-link[href="#settings"] {
     box-shadow: 0 0 0 2px #fff;
 }
 
-.icon-btn--light {
-    width: 34px;
-    height: 34px;
-    border-color: rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.75);
-}
-
-.icon-btn--light:hover {
-    border-color: transparent;
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
-}
-
 /* ============ Topbar ============ */
 
 .topbar {
@@ -448,11 +235,6 @@ body:has(#settings:target) .nav-link[href="#settings"] {
     align-items: center;
     gap: 12px;
     min-width: 0;
-}
-
-.mobile-menu-btn {
-    display: none;
-    flex-shrink: 0;
 }
 
 .topbar-title {
@@ -515,33 +297,6 @@ body:has(#settings:target) .nav-link[href="#settings"] {
 
 .search input::placeholder {
     color: var(--faint);
-}
-
-.mobile-quick-nav {
-    display: none;
-}
-
-.quick-pill {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    min-height: 38px;
-    padding: 6px 14px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--text);
-    font-size: 12.5px;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    scroll-snap-align: start;
-}
-
-.quick-pill:hover,
-.quick-pill:focus-visible {
-    border-color: var(--primary);
-    color: var(--primary);
 }
 
 .stat-grid {
@@ -1387,60 +1142,6 @@ form {
 }
 
 @media (max-width: 960px) {
-    .dashboard {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .sidebar {
-        position: fixed;
-        inset: 0 auto 0 0;
-        z-index: 50;
-        width: min(296px, 86vw);
-        height: 100vh;
-        height: 100dvh;
-        padding: 20px 16px 16px;
-        transform: translateX(-104%);
-        transition: transform 220ms ease;
-        box-shadow: 0 24px 60px rgba(10, 18, 36, 0.35);
-    }
-
-    .sidebar.is-open {
-        transform: translateX(0);
-    }
-
-    .icon-btn.sidebar-close {
-        display: inline-flex;
-        width: 40px;
-        height: 40px;
-    }
-
-    .mobile-menu-btn {
-        display: grid;
-        width: 42px;
-        height: 42px;
-    }
-
-    .mobile-quick-nav {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 18px;
-        border-bottom: 1px solid var(--border-soft);
-        background: var(--surface);
-        overflow-x: auto;
-        scrollbar-width: none;
-        scroll-snap-type: x proximity;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .mobile-quick-nav::-webkit-scrollbar {
-        display: none;
-    }
-
-    .nav-link {
-        min-height: 44px;
-    }
-
     .module,
     .stat-grid {
         scroll-margin-top: 132px;
@@ -1781,9 +1482,14 @@ dialog.fleet-dialog::backdrop {
     background: #f8fafc;
 }
 
-/* Profile page section visibility parity */
+/* Profile page section visibility & container consistency */
+body.profile-page .content {
+    width: min(1280px, 100%);
+    margin: 0 auto;
+}
+
 body.profile-page .content > section {
-    display: block !important;
+    display: grid !important;
 }
 
 /* Operational alerts popover (anchored progressive enhancement) */
