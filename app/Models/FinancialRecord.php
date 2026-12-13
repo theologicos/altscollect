@@ -25,9 +25,9 @@ class FinancialRecord extends Model
     /**
      * @return list<array<string, mixed>>
      */
-    public function findAllDetailed(?string $month = null, ?string $type = null, ?string $status = null, int $limit = 100): array
+    public function findAllDetailed(?string $month = null, ?string $type = null, ?string $status = null, ?int $limit = 100): array
     {
-        $limit  = max(1, min(500, $limit));
+        $boundedLimit = $limit !== null ? max(1, min(500, $limit)) : null;
         $where  = [];
         $params = [];
 
@@ -48,6 +48,8 @@ class FinancialRecord extends Model
 
         $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
 
+        $limitSql = $boundedLimit !== null ? "\n                LIMIT :lim" : '';
+
         $sql = "SELECT
                     f.*,
                     u_rec.name AS recorded_by_name,
@@ -56,14 +58,15 @@ class FinancialRecord extends Model
                 INNER JOIN `users` u_rec ON u_rec.id = f.recorded_by
                 LEFT JOIN `users` u_pst ON u_pst.id = f.posted_by
                 {$whereSql}
-                ORDER BY f.record_date DESC, f.id DESC
-                LIMIT :lim";
+                ORDER BY f.record_date DESC, f.id DESC{$limitSql}";
 
         $stmt = $this->db->prepare($sql);
         foreach ($params as $key => $val) {
             $stmt->bindValue($key, $val, \PDO::PARAM_STR);
         }
-        $stmt->bindValue('lim', $limit, \PDO::PARAM_INT);
+        if ($boundedLimit !== null) {
+            $stmt->bindValue('lim', $boundedLimit, \PDO::PARAM_INT);
+        }
         $stmt->execute();
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 

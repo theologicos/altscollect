@@ -35,3 +35,8 @@ foreach ($lines as $line) {
         $_ENV[$key] = $value;
     }
 }
+
+$appTimezone = trim((string) ($_ENV['APP_TIMEZONE'] ?? 'Asia/Manila'));
+if ($appTimezone !== '') {
+    @date_default_timezone_set($appTimezone);
+}

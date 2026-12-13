@@ -213,7 +213,7 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
     </div>
 
     <!-- Create Staff Modal -->
-    <dialog class="staff-dialog" id="create-user-dialog" aria-labelledby="create-user-title">
+    <dialog class="staff-dialog" id="create-user-dialog" aria-labelledby="create-user-title" data-auto-open="<?= $errors !== [] ? 'true' : 'false' ?>">
         <form method="post" action="/users">
             <?= csrf_field() ?>
             <div class="dialog-head">
@@ -223,6 +223,15 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
                 </button>
             </div>
             <div class="dialog-body">
+                <?php if ($errors !== []): ?>
+                    <div class="flash flash--error" role="alert">
+                        <ul>
+                            <?php foreach ($errors as $fieldError): ?>
+                                <li><?= e((string) $fieldError) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
                 <div class="dialog-field">
                     <label for="create-name">Full Name</label>
                     <input id="create-name" name="name" type="text" required minlength="2" maxlength="120" value="<?= e((string) ($old['name'] ?? '')) ?>" placeholder="e.g. Maria Santos">
@@ -322,6 +331,21 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
                     }
                 });
             });
+
+            [createDialog, editDialog].forEach(function (dialog) {
+                if (!dialog) {
+                    return;
+                }
+                dialog.addEventListener('click', function (event) {
+                    if (event.target === dialog && typeof dialog.close === 'function') {
+                        dialog.close();
+                    }
+                });
+            });
+
+            if (createDialog && createDialog.getAttribute('data-auto-open') === 'true' && typeof createDialog.showModal === 'function') {
+                createDialog.showModal();
+            }
 
             document.querySelectorAll('.js-edit-user').forEach(function (btn) {
                 btn.addEventListener('click', function () {

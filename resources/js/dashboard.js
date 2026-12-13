@@ -114,29 +114,66 @@ import { initSearchableSelects } from './searchable-select.js';
         });
     });
 
-    function filterTbody(tbody, query) {
+    var filterState = new Map();
+
+    function applyTableFilters(tbody) {
         if (!tbody) {
             return;
         }
-        var q = query.trim().toLowerCase();
+        var state = filterState.get(tbody) || { global: '', section: '' };
+        var globalQ = state.global.trim().toLowerCase();
+        var sectionQ = state.section.trim().toLowerCase();
+        var matches = 0;
+
         tbody.querySelectorAll('tr[data-search-row]').forEach(function (row) {
             var haystack = (row.textContent || '').toLowerCase();
-            row.hidden = q !== '' && haystack.indexOf(q) === -1;
+            var ok = (globalQ === '' || haystack.indexOf(globalQ) !== -1)
+                && (sectionQ === '' || haystack.indexOf(sectionQ) !== -1);
+            row.hidden = !ok;
+            if (ok) {
+                matches++;
+            }
         });
+
+        var emptyRow = tbody.querySelector('[data-empty-filter]')
+            || (tbody.id === 'daily-collections-table-body' ? document.getElementById('collections-empty-filter') : null);
+        if (emptyRow) {
+            emptyRow.hidden = !((globalQ !== '' || sectionQ !== '') && matches === 0);
+        }
     }
 
     document.querySelectorAll('[data-table-filter]').forEach(function (input) {
         input.addEventListener('input', function () {
             var tbody = document.getElementById(input.getAttribute('data-table-filter'));
-            filterTbody(tbody, input.value);
+            if (!tbody) {
+                return;
+            }
+            var prev = filterState.get(tbody) || { global: '', section: '' };
+            prev.section = input.value;
+            filterState.set(tbody, prev);
+            applyTableFilters(tbody);
         });
     });
 
     var globalSearch = document.querySelector('.topbar input[name="q"]');
     if (globalSearch) {
         globalSearch.addEventListener('input', function () {
-            ['taxi-table-body', 'driver-table-body', 'owner-table-body', 'financial-table-body'].forEach(function (tbodyId) {
-                filterTbody(document.getElementById(tbodyId), globalSearch.value);
+            [
+                'overview-collections-table-body',
+                'taxi-table-body',
+                'driver-table-body',
+                'owner-table-body',
+                'daily-collections-table-body',
+                'financial-table-body',
+            ].forEach(function (tbodyId) {
+                var tbody = document.getElementById(tbodyId);
+                if (!tbody) {
+                    return;
+                }
+                var prev = filterState.get(tbody) || { global: '', section: '' };
+                prev.global = globalSearch.value;
+                filterState.set(tbody, prev);
+                applyTableFilters(tbody);
             });
         });
     }

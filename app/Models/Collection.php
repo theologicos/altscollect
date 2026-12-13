@@ -33,11 +33,11 @@ class Collection extends Model
     public function findAllDetailed(
         ?string $date = null,
         ?string $status = null,
-        int $limit = 100,
+        ?int $limit = 100,
         string $sort = 'newest',
         ?string $search = null
     ): array {
-        $limit = max(1, min(500, $limit));
+        $boundedLimit = $limit !== null ? max(1, min(500, $limit)) : null;
         $where = [];
         $params = [];
 
@@ -74,6 +74,8 @@ class Collection extends Model
             ? 'ORDER BY c.collection_date ASC, c.id ASC'
             : 'ORDER BY c.collection_date DESC, c.id DESC';
 
+        $limitSql = $boundedLimit !== null ? "\n                LIMIT :lim" : '';
+
         $sql = "SELECT
                     c.*,
                     t.taxi_number,
@@ -90,18 +92,60 @@ class Collection extends Model
                 INNER JOIN `users` u_rec ON u_rec.id = c.recorded_by
                 LEFT JOIN `users` u_cls ON u_cls.id = c.closed_by
                 {$whereSql}
-                {$orderSql}
-                LIMIT :lim";
+                {$orderSql}{$limitSql}";
 
         $stmt = $this->db->prepare($sql);
         foreach ($params as $key => $val) {
             $stmt->bindValue($key, $val, \PDO::PARAM_STR);
         }
-        $stmt->bindValue('lim', $limit, \PDO::PARAM_INT);
+        if ($boundedLimit !== null) {
+            $stmt->bindValue('lim', $boundedLimit, \PDO::PARAM_INT);
+        }
         $stmt->execute();
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
         return array_map(fn (array $row): array => self::toPublicArray($row), $rows);
+    }
+
+    /**
+     * Aggregate total collection count & rounded amount per driver across all rows.
+     *
+     * @return array<int, array{trips_recorded: int, total_amount: float}>
+     */
+    public function summarizeByDriver(): array
+    {
+        return $this->aggregateGroupedTotals('driver_id');
+    }
+
+    /**
+     * Aggregate total collection count & rounded amount per taxi across all rows.
+     *
+     * @return array<int, array{trips_recorded: int, total_amount: float}>
+     */
+    public function summarizeByTaxi(): array
+    {
+        return $this->aggregateGroupedTotals('taxi_id');
+    }
+
+    /**
+     * @return array<int, array{trips_recorded: int, total_amount: float}>
+     */
+    private function aggregateGroupedTotals(string $column): array
+    {
+        $sql = "SELECT {$column} AS group_id, COUNT(*) AS trips_recorded, COALESCE(SUM(amount), 0.00) AS total_amount
+                FROM `{$this->table}`
+                GROUP BY {$column}";
+        $rows = $this->db->query($sql)?->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['group_id']] = [
+                'trips_recorded' => (int) $row['trips_recorded'],
+                'total_amount'   => round((float) $row['total_amount'], 2),
+            ];
+        }
+
+        return $map;
     }
 
     public function findDetailedById(int $id): ?array
@@ -310,6 +354,7 @@ class Collection extends Model
         $whereSql = $date !== null && $date !== '' ? 'WHERE collection_date = :collection_date' : '';
         $sql = "SELECT
                     COUNT(*) AS total_count,
+                    COUNT(DISTINCT taxi_id) AS unique_taxis,
                     COALESCE(SUM(CASE WHEN status = 'Closed' THEN 1 ELSE 0 END), 0) AS closed_count,
                     COALESCE(SUM(CASE WHEN status = 'Open' THEN 1 ELSE 0 END), 0) AS open_count,
                     COALESCE(SUM(amount), 0.00) AS total_amount,
@@ -332,6 +377,7 @@ class Collection extends Model
 
         return [
             'total_count'              => (int) ($row['total_count'] ?? 0),
+            'unique_taxis'             => (int) ($row['unique_taxis'] ?? 0),
             'closed_count'             => (int) ($row['closed_count'] ?? 0),
             'open_count'               => (int) ($row['open_count'] ?? 0),
             'total_amount'             => (float) ($row['total_amount'] ?? 0),

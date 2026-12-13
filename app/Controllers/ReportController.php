@@ -39,44 +39,35 @@ class ReportController extends Controller
         $finSummary     = $this->financialModel()->summarizeMonth($month);
         $finCats        = $this->financialModel()->byCategory($month);
 
-        $allDrivers   = $this->driverModel()->findAllOrdered();
-        $allTaxis     = $this->taxiModel()->findAllWithOwner();
-        $allOwners    = $this->ownerModel()->findAllWithTaxiCount();
-        $allCols      = $collections->findAllDetailed(null, null, 500);
+        $allDrivers     = $this->driverModel()->findAllOrdered();
+        $allTaxis       = $this->taxiModel()->findAllWithOwner();
+        $allOwners      = $this->ownerModel()->findAllWithTaxiCount();
+        $driverTotals   = $collections->summarizeByDriver();
+        $taxiTotals     = $collections->summarizeByTaxi();
 
         $driverStats = [];
         foreach ($allDrivers as $drv) {
-            $driverStats[$drv['id']] = [
+            $did = (int) $drv['id'];
+            $agg = $driverTotals[$did] ?? ['trips_recorded' => 0, 'total_amount' => 0.0];
+            $driverStats[] = [
                 'driver_id'      => $drv['id'],
                 'driver_name'    => $drv['name'],
-                'trips_recorded' => 0,
-                'total_amount'   => 0.0,
+                'trips_recorded' => $agg['trips_recorded'],
+                'total_amount'   => round((float) $agg['total_amount'], 2),
             ];
         }
         $taxiStats = [];
         foreach ($allTaxis as $tx) {
-            $taxiStats[$tx['id']] = [
+            $tid = (int) $tx['id'];
+            $agg = $taxiTotals[$tid] ?? ['trips_recorded' => 0, 'total_amount' => 0.0];
+            $taxiStats[] = [
                 'taxi_id'        => $tx['id'],
                 'taxi_number'    => $tx['taxi_number'],
                 'plate_number'   => $tx['plate_number'],
                 'owner_name'     => $tx['owner_name'],
-                'trips_recorded' => 0,
-                'total_amount'   => 0.0,
+                'trips_recorded' => $agg['trips_recorded'],
+                'total_amount'   => round((float) $agg['total_amount'], 2),
             ];
-        }
-
-        foreach ($allCols as $col) {
-            $amt = (float) $col['amount'];
-            $did = (int) $col['driver_id'];
-            $tid = (int) $col['taxi_id'];
-            if (isset($driverStats[$did])) {
-                $driverStats[$did]['trips_recorded']++;
-                $driverStats[$did]['total_amount'] += $amt;
-            }
-            if (isset($taxiStats[$tid])) {
-                $taxiStats[$tid]['trips_recorded']++;
-                $taxiStats[$tid]['total_amount'] += $amt;
-            }
         }
 
         $this->json([
@@ -156,7 +147,7 @@ class ReportController extends Controller
                 'Owner', 'Amount', 'Coop %', 'Coop Share', 'Owner %', 'Owner Share',
                 'Status', 'Recorded By', 'Remarks',
             ]);
-            foreach ($this->collectionModel()->findAllDetailed(null, null, 500) as $row) {
+            foreach ($this->collectionModel()->findAllDetailed(null, null, null) as $row) {
                 $writeRow($out, [
                     $row['receipt_number'],
                     $row['collection_date'],
@@ -176,27 +167,23 @@ class ReportController extends Controller
             }
         } elseif ($type === 'drivers') {
             $writeRow($out, ['Driver ID', 'Driver Name', 'Contact Number', 'Address', 'Application Date', 'Collections Count', 'Total Remitted']);
-            $colsByDriver = [];
-            foreach ($this->collectionModel()->findAllDetailed(null, null, 500) as $col) {
-                $did = (int) $col['driver_id'];
-                $colsByDriver[$did]['count'] = ($colsByDriver[$did]['count'] ?? 0) + 1;
-                $colsByDriver[$did]['sum']   = ($colsByDriver[$did]['sum'] ?? 0.0) + (float) $col['amount'];
-            }
+            $colsByDriver = $this->collectionModel()->summarizeByDriver();
             foreach ($this->driverModel()->findAllOrdered() as $drv) {
                 $did = (int) $drv['id'];
+                $agg = $colsByDriver[$did] ?? ['trips_recorded' => 0, 'total_amount' => 0.0];
                 $writeRow($out, [
                     $did,
                     $drv['name'],
                     $drv['contact_number'],
                     $drv['address'],
                     $drv['application_date'],
-                    $colsByDriver[$did]['count'] ?? 0,
-                    number_format((float) ($colsByDriver[$did]['sum'] ?? 0.0), 2, '.', ''),
+                    $agg['trips_recorded'],
+                    number_format((float) $agg['total_amount'], 2, '.', ''),
                 ]);
             }
         } elseif ($type === 'financial') {
             $writeRow($out, ['Date', 'Reference Code', 'Category', 'Type', 'Amount', 'Status', 'Recorded By', 'Posted By', 'Notes']);
-            foreach ($this->financialModel()->findAllDetailed(null, null, null, 500) as $row) {
+            foreach ($this->financialModel()->findAllDetailed(null, null, null, null) as $row) {
                 $writeRow($out, [
                     $row['record_date'],
                     $row['reference_code'],
@@ -215,22 +202,18 @@ class ReportController extends Controller
             foreach ($this->ownerModel()->findAllWithTaxiCount() as $own) {
                 $ownerContacts[(int) $own['id']] = $own['contact_number'];
             }
-            $colsByTaxi = [];
-            foreach ($this->collectionModel()->findAllDetailed(null, null, 500) as $col) {
-                $tid = (int) $col['taxi_id'];
-                $colsByTaxi[$tid]['count'] = ($colsByTaxi[$tid]['count'] ?? 0) + 1;
-                $colsByTaxi[$tid]['sum']   = ($colsByTaxi[$tid]['sum'] ?? 0.0) + (float) $col['amount'];
-            }
+            $colsByTaxi = $this->collectionModel()->summarizeByTaxi();
             foreach ($this->taxiModel()->findAllWithOwner() as $tx) {
                 $tid = (int) $tx['id'];
+                $agg = $colsByTaxi[$tid] ?? ['trips_recorded' => 0, 'total_amount' => 0.0];
                 $writeRow($out, [
                     $tid,
                     $tx['taxi_number'],
                     $tx['plate_number'],
                     $tx['owner_name'],
                     $ownerContacts[(int) $tx['owner_id']] ?? '',
-                    $colsByTaxi[$tid]['count'] ?? 0,
-                    number_format((float) ($colsByTaxi[$tid]['sum'] ?? 0.0), 2, '.', ''),
+                    $agg['trips_recorded'],
+                    number_format((float) $agg['total_amount'], 2, '.', ''),
                 ]);
             }
         }

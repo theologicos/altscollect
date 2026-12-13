@@ -23,19 +23,34 @@ class CollectionApiController extends Controller
 
     public function index(Request $request): void
     {
-        $date   = isset($_GET['date']) ? trim((string) $_GET['date']) : null;
-        $status = isset($_GET['status']) ? trim((string) $_GET['status']) : null;
+        $rawDate = isset($_GET['date']) ? trim((string) $_GET['date']) : null;
+        $date    = ($rawDate === null || $rawDate === '' || strtolower($rawDate) === 'all') ? null : $rawDate;
 
-        if ($date !== null && $date !== '' && !$this->isValidDate($date)) {
+        if ($date !== null && !$this->isValidDate($date)) {
             $this->json([
                 'success' => false,
-                'message' => 'Invalid date filter. Expected YYYY-MM-DD.',
+                'message' => 'Invalid date filter. Expected YYYY-MM-DD or all.',
             ], 422);
             return;
         }
 
-        $rows    = $this->collectionModel()->findAllDetailed($date ?: null, $status ?: null);
-        $summary = $this->collectionModel()->summarizeForDate($date ?: null);
+        $rawStatus = isset($_GET['status']) ? trim((string) $_GET['status']) : null;
+        $status    = ($rawStatus === null || $rawStatus === '' || strtolower($rawStatus) === 'all') ? null : $rawStatus;
+        if ($status !== null && !in_array($status, ['Open', 'Closed'], true)) {
+            $this->json([
+                'success' => false,
+                'message' => 'Invalid status filter. Expected Open, Closed, or all.',
+            ], 422);
+            return;
+        }
+
+        $sortParam = strtolower(trim((string) ($_GET['sort'] ?? 'newest')));
+        $sort      = $sortParam === 'oldest' ? 'oldest' : 'newest';
+        $search    = isset($_GET['q']) ? trim((string) $_GET['q']) : '';
+        $limit     = isset($_GET['limit']) ? max(1, min(500, (int) $_GET['limit'])) : 100;
+
+        $rows    = $this->collectionModel()->findAllDetailed($date, $status, $limit, $sort, $search !== '' ? $search : null);
+        $summary = $this->collectionModel()->summarizeForDate($date);
         $split   = $this->splitModel()->getActive();
 
         $this->json([
