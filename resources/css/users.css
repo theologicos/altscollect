@@ -479,6 +479,26 @@ dialog.staff-dialog::backdrop {
         flex-wrap: wrap;
         justify-content: flex-end;
     }
+
+    .row-actions .btn-sm,
+    .row-actions .btn-danger-outline,
+    .row-actions .btn-success-outline {
+        min-height: 40px;
+        padding: 8px 14px;
+    }
+
+    .dialog-field input,
+    .dialog-field select {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .dialog-close {
+        width: 40px;
+        height: 40px;
+        align-items: center;
+        justify-content: center;
+    }
 }
 
 @media (max-width: 560px) {
@@ -488,6 +508,15 @@ dialog.staff-dialog::backdrop {
 
     .users-page .topbar-actions .btn {
         flex: 1 1 auto;
+        min-height: 44px;
+    }
+
+    .dialog-foot {
+        flex-direction: column-reverse;
+    }
+
+    .dialog-foot button {
+        width: 100%;
         min-height: 44px;
     }
 }

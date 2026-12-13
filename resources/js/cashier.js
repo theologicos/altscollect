@@ -107,7 +107,8 @@ import { initSearchableSelects } from './searchable-select.js';
 
     document.querySelectorAll('.row-clickable[data-collection]').forEach(function (row) {
         function handleTrigger(event) {
-            if (event.target && event.target.closest('button, form, a, input, select')) {
+            var openReceiptBtn = event.target ? event.target.closest('[data-open-receipt]') : null;
+            if (!openReceiptBtn && event.target && event.target.closest('button, form, a, input, select')) {
                 return;
             }
             try {

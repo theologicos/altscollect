@@ -88,8 +88,13 @@ class Request
         $errors = [];
 
         foreach ($rules as $key => $rule) {
-            $value = $this->input($key);
-            $isBlank = $value === null || (is_string($value) && trim($value) === '') || $value === [];
+            $isSecret = str_contains($key, 'password');
+            $value    = $this->input($key);
+            if (!$isSecret && is_string($value)) {
+                $value = trim($value);
+            }
+
+            $isBlank     = $value === null || (is_string($value) && trim($value) === '') || $value === [];
             $constraints = is_array($rule) ? $rule : explode('|', (string) $rule);
 
             foreach ($constraints as $constraint) {
@@ -126,7 +131,7 @@ class Request
                 }
             }
 
-            $validated[$key] = is_string($value) ? trim($value) : $value;
+            $validated[$key] = $value;
         }
 
         if ($errors !== []) {

@@ -1,24 +1,6 @@
 <?php
 
 use App\Core\Vite;
-
-/**
- * dashboard/index.php — the fleet dashboard (the V for DashboardController::index()).
- *
- * Receives (extracted by Controller::view() — the keys are variables here):
- *   $todayLabel, $flash, $taxiUnits, $unitInFocus, $stats, $modules,
- *   $drivers, $receipts, $receiptCount, $totalCollected, $collectionsSummary,
- *   $weeklyTrend, $financeSummary, $ledgerEntries, $reports, $profile,
- *   $roleOptions, $preferences, $currencyOptions, $weekStartOptions
- *
- * This file contains ZERO data definitions and ZERO business logic — all of
- * that moved to DashboardController. It only loops the given arrays and
- * escapes every dynamic value with e() (app/helpers.php) before printing.
- *
- * Moved from frontend/Dashboard/dashboard.php — changes are: asset paths
- * (/assets/css/dashboard.css, /favicon.svg), the sign-out link (/logout),
- * form actions (/dashboard/action) and row links (/dashboard?...).
- */
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -149,7 +131,7 @@ use App\Core\Vite;
             </header>
 
             <nav class="mobile-quick-nav" aria-label="Quick section navigation">
-                <a class="quick-pill" href="#overview">Overview</a>
+                <a class="quick-pill is-active" href="#overview">Overview</a>
                 <?php foreach ($modules as $module): ?>
                     <a class="quick-pill" href="#<?= e($module['id']) ?>"><?= e($module['label']) ?></a>
                 <?php endforeach; ?>
@@ -225,9 +207,9 @@ use App\Core\Vite;
                                                 <th class="td-num">Amount</th>
                                             </tr>
                                         </thead>
-                                        <tbody>
+                                        <tbody id="overview-collections-table-body">
                                             <?php foreach ($recentReceipts as $receipt): ?>
-                                                <tr>
+                                                <tr data-search-row>
                                                     <td data-label="Receipt / status">
                                                         <span class="cell-stack">
                                                             <strong><?= e($receipt['id']) ?></strong>
@@ -242,6 +224,9 @@ use App\Core\Vite;
                                                     <td class="td-num" data-label="Amount"><?= e(money($receipt['amount'])) ?></td>
                                                 </tr>
                                             <?php endforeach; ?>
+                                            <tr id="overview-collections-empty-filter" data-empty-filter hidden>
+                                                <td colspan="4" class="muted">No matching receipts found.</td>
+                                            </tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -543,8 +528,8 @@ use App\Core\Vite;
 
                 <!-- ============ Daily Collections ============ -->
                 <?php
-                $openReceipts = count(array_filter($receipts, fn (array $receipt) => $receipt['status'] === 'Open'));
-                $closedReceipts = count($receipts) - $openReceipts;
+                $openReceipts = (int) ($openReceipts ?? 0);
+                $closedReceipts = (int) ($closedReceipts ?? 0);
                 ?>
                 <section class="module" id="daily-collections" aria-labelledby="collections-title">
                     <div class="module-head">
@@ -576,9 +561,9 @@ use App\Core\Vite;
                                             <th class="td-num">Amount</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="daily-collections-table-body">
                                         <?php foreach ($receipts as $receipt): ?>
-                                            <tr>
+                                            <tr data-search-row>
                                                 <td data-label="Receipt / status">
                                                     <span class="cell-stack">
                                                         <strong><?= e($receipt['id']) ?></strong>
@@ -592,6 +577,9 @@ use App\Core\Vite;
                                                 <td class="td-num" data-label="Amount"><?= e(money($receipt['amount'])) ?></td>
                                             </tr>
                                         <?php endforeach; ?>
+                                        <tr id="collections-empty-filter" data-empty-filter hidden>
+                                            <td colspan="6" class="muted">No matching receipts found.</td>
+                                        </tr>
                                     </tbody>
                                     <tfoot>
                                         <tr>

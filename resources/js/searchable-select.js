@@ -41,8 +41,33 @@ export function initSearchableSelects(root = document) {
             input.required = true;
         }
 
-        const listId = (select.id || 'ss-' + Math.random().toString(36).slice(2, 8)) + '-listbox';
+        const baseId = select.id || 'ss-' + Math.random().toString(36).slice(2, 8);
+        const inputId = baseId + '-search';
+        const listId = baseId + '-listbox';
+        input.id = inputId;
         input.setAttribute('aria-controls', listId);
+
+        const externalLabel = select.id
+            ? root.querySelector('label[for="' + select.id + '"]') || document.querySelector('label[for="' + select.id + '"]')
+            : null;
+        const wrappingLabel = typeof select.closest === 'function' ? select.closest('label') : null;
+        if (externalLabel) {
+            externalLabel.setAttribute('for', inputId);
+        }
+
+        let accessibleLabel = select.dataset.searchLabel || '';
+        if (!accessibleLabel && externalLabel) {
+            accessibleLabel = (externalLabel.textContent || '').trim();
+        } else if (!accessibleLabel && wrappingLabel && wrappingLabel.childNodes) {
+            accessibleLabel = Array.from(wrappingLabel.childNodes)
+                .filter((n) => n.nodeType === 3)
+                .map((n) => n.textContent || '')
+                .join(' ')
+                .trim();
+        }
+        if (accessibleLabel || placeholder) {
+            input.setAttribute('aria-label', accessibleLabel || placeholder);
+        }
 
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';

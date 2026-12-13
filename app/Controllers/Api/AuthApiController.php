@@ -115,6 +115,16 @@ class AuthApiController extends Controller
             return;
         }
 
+        if (!($publicUser['is_active'] ?? false)) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            $this->json([
+                'success' => false,
+                'message' => 'This staff account is deactivated. Contact your Fleet Administrator.',
+            ], 403);
+            return;
+        }
+
         $request->session()->put('user', $publicUser);
 
         $this->json([

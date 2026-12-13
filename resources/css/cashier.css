@@ -703,6 +703,10 @@ tfoot td strong {
         border-bottom: 1px solid var(--border);
     }
 
+    tbody tr[hidden] {
+        display: none;
+    }
+
     tbody tr:last-child {
         border-bottom: 0;
     }
@@ -749,6 +753,17 @@ tfoot td strong {
         border-top: 0;
         background: transparent;
     }
+
+    .btn--sm {
+        min-height: 38px;
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+
+    .payment-dialog input,
+    .payment-dialog select {
+        font-size: 16px;
+    }
 }
 
 @media (max-width: 480px) {
@@ -782,16 +797,29 @@ tfoot td strong {
         padding: 18px;
     }
 
-    .payment-dialog input,
-    .payment-dialog select {
-        font-size: 16px;
-    }
-
     .payment-dialog__actions {
         flex-direction: column-reverse;
     }
 
     .payment-dialog__actions .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    dialog.receipt-dialog {
+        width: calc(100% - 20px);
+        padding: 18px;
+    }
+
+    .receipt__details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .receipt__actions {
+        flex-direction: column-reverse;
+    }
+
+    .receipt__actions .btn {
         width: 100%;
         min-height: 44px;
     }
@@ -1083,5 +1111,18 @@ dialog.receipt-dialog::backdrop {
     .ledger-sort-wrap,
     .ledger-sort-select {
         width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 }

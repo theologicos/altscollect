@@ -160,7 +160,7 @@ class DashboardController extends Controller
             'statusTone' => $row['status'] === 'Closed' ? 'badge--green' : 'badge--amber',
         ], $todayCollections);
 
-        $uniqueTaxisRemitted = count(array_unique(array_column($todayCollections, 'taxi_id')));
+        $uniqueTaxisRemitted = (int) ($todaySummary['unique_taxis'] ?? 0);
 
         // type: "money" is formatted as an amount; "count" prints the raw number.
         $collectionsSummary = [
@@ -270,10 +270,7 @@ class DashboardController extends Controller
             'role_label' => (string) ($authUser['role_label'] ?? Roles::label($role)),
         ];
 
-        $openCollectionsCount  = count(array_filter(
-            $todayCollections,
-            static fn (array $row): bool => ($row['status'] ?? '') === 'Open'
-        ));
+        $openCollectionsCount  = (int) ($todaySummary['open_count'] ?? 0);
         $pendingFinancialCount = (int) ($finMonthSummary['pending_count'] ?? 0);
 
         $alerts = [];
@@ -317,6 +314,8 @@ class DashboardController extends Controller
             'owners'             => $owners,
             'receipts'           => $receipts,
             'receiptCount'       => $receiptCount,
+            'openReceipts'       => (int) ($todaySummary['open_count'] ?? 0),
+            'closedReceipts'     => (int) ($todaySummary['closed_count'] ?? 0),
             'totalCollected'     => $totalCollected,
             'collectionsSummary'  => $collectionsSummary,
             'weeklyTrend'         => $weeklyTrend,

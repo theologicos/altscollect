@@ -17,24 +17,9 @@ class RoleMiddleware implements Middleware
 
     public function handle(): void
     {
-        $request = new Request();
-
-        if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
-            if ($request->expectsJson()) {
-                http_response_code(401);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'Authentication required.',
-                ], JSON_UNESCAPED_SLASHES);
-                exit;
-            }
-
-            header('Location: /login');
-            exit;
-        }
-
-        $role = (string) ($_SESSION['user']['role'] ?? '');
+        $request  = new Request();
+        $liveUser = AuthMiddleware::requireActiveUser($request);
+        $role     = (string) ($liveUser['role'] ?? '');
 
         if (!in_array($role, $this->allowedRoles, true)) {
             http_response_code(403);
