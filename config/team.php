@@ -59,10 +59,10 @@ return [
     ],
     [
         'name'          => 'Kurt Philip Senalde',
-        'role'          => '',
+        'role'          => 'Frontend Developer',
         'bio'           => '',
-        'portfolio_url' => '',
-        'platform'      => '',
+        'portfolio_url' => 'https://kurtportfolio.infinityfree.io',
+        'platform'      => 'InfinityFree',
         'avatar'        => null,
     ],
 ];
