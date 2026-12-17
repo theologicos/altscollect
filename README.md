@@ -64,7 +64,7 @@ Taxi fleet, driver remittance, and collection management system built with a cus
 - **Role-Protected Workspaces (Single Shared Role-Aware Sidebar `partials/sidebar.php`):**
   - `GET /dashboard`, `POST /dashboard/action` — Fleet Dashboard (`fleet_administrator`, `operations_manager`; enriched `#overview` summary, live operational alerts popover, Owners/Taxis/Drivers CRUD, live Daily Collections & Owner aggregates, transactional Day Close, Admin-only Split Configuration, live Financial Records CRUD/posting, Weekly/Monthly `#reports` analytics & CSV export links).
   - `GET /reports/export?type={collections|drivers|financial|fleet}` — Authenticated CSV export (`fleet_administrator`, `operations_manager`).
-  - `GET /cashierdashboard`, `POST /cashier/collections` — Cashier Desk (`fleet_administrator`, `cashier`).
+  - `GET /cashierdashboard`, `POST /cashier/collections` — Cashier Desk (`cashier` only).
   - `GET /collections`, `POST /cashier/collections/{id}/close` — Collections History & Printable Official Receipt modal (all 3 staff roles).
   - `GET /profile`, `POST /profile`, `POST /profile/password` — Authenticated Staff Self-Profile & Password Settings UI (all 3 staff roles; role stays read-only).
   - `GET /users`, `POST /users`, `POST /users/{id}/update`, `POST /users/{id}/status` — Admin Staff User Management UI (`fleet_administrator` only).

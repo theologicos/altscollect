@@ -118,9 +118,8 @@ use App\Core\Vite;
                     <a class="btn btn--ghost" href="/reports/export?type=collections">Export</a>
 
                     <?php if (!empty($isAdmin)): ?>
-                        <a class="btn btn--primary" href="/cashierdashboard#pending-payments">
-                            <?= icon('plus') ?>
-                            Record payment
+                        <a class="btn btn--primary" href="/collections?date=all&amp;status=Open">
+                            Approve payments
                         </a>
                     <?php else: ?>
                         <a class="btn btn--primary" href="#daily-collections">
@@ -137,7 +136,6 @@ use App\Core\Vite;
                 <?php endforeach; ?>
                 <?php if (!empty($isAdmin)): ?>
                     <a class="quick-pill" href="/users">Staff Users</a>
-                    <a class="quick-pill" href="/cashierdashboard">Cashier Desk</a>
                 <?php endif; ?>
                 <a class="quick-pill" href="/collections">Collections History</a>
             </nav>
@@ -190,11 +188,7 @@ use App\Core\Vite;
                             <?php if ($recentReceipts === []): ?>
                                 <p class="overview-empty">
                                     No collections recorded yet today.
-                                    <?php if (!empty($isAdmin)): ?>
-                                        <a href="/cashierdashboard#pending-payments">Record the first payment</a>.
-                                    <?php else: ?>
-                                        <a href="/collections">View collections history</a>.
-                                    <?php endif; ?>
+                                    <a href="/collections">View collections history</a>.
                                 </p>
                             <?php else: ?>
                                 <div class="table-wrap">

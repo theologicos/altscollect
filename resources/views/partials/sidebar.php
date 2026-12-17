@@ -23,7 +23,7 @@ $initials  = (string) ($sidebarProfile['initials'] ?? (mb_strimwidth(str_replace
 
 $isAdmin            = Roles::isAdmin($role);
 $canAccessDashboard = in_array($role, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER], true);
-$canAccessCashier   = in_array($role, [Roles::FLEET_ADMIN, Roles::CASHIER], true);
+$canAccessCashier   = $role === Roles::CASHIER;
 
 $onDash   = $activePage === 'dashboard';
 $dashBase = $onDash ? '' : '/dashboard';
@@ -75,7 +75,7 @@ $menuItems = [
             <?php endforeach; ?>
         <?php endif; ?>
 
-        <p class="nav-label">Cashier</p>
+        <p class="nav-label"><?= $canAccessCashier ? 'Cashier' : 'Collections' ?></p>
         <?php if ($canAccessCashier): ?>
             <a class="nav-link<?= $activePage === 'cashierdashboard' ? ' is-active' : '' ?>" href="/cashierdashboard"<?= $activePage === 'cashierdashboard' ? ' aria-current="page"' : '' ?>>
                 <?= icon('banknote', 'nav-icon') ?>

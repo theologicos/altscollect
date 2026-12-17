@@ -40,7 +40,7 @@ class ProfileController extends Controller
             'todayLabel'         => date('l, F j, Y'),
             'flash'              => takeFlash(),
             'canAccessDashboard' => in_array($role, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER], true),
-            'canAccessCashier'   => in_array($role, [Roles::FLEET_ADMIN, Roles::CASHIER], true),
+            'canAccessCashier'   => $role === Roles::CASHIER,
             'profile'            => [
                 'name'       => $name,
                 'username'   => (string) ($authUser['username'] ?? ''),

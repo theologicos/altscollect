@@ -29,8 +29,8 @@ return [
         'name'          => 'Josh Que',
         'role'          => 'Frontend Developer',
         'bio'           => '',
-        'portfolio_url' => '',
-        'platform'      => '',
+        'portfolio_url' => 'https://josh-que-portfolio.page.gd/',
+        'platform'      => 'InfinityFree',
         'avatar'        => null,
     ],
     [

@@ -147,7 +147,7 @@ All three local development accounts share the same password (**`pass1234`**) fo
 
 | Role | Display Name | Username | Email | Password | Default Landing Page | Key Capabilities |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `fleet_administrator` | `AltsCollect Administrator` | `admin` | `admin@example.com` | `pass1234` | `/dashboard` | Full system access: Fleet Dashboard, Owners/Taxis/Drivers CRUD & Delete, Split % Config, Cashier Desk, Collections History, Financial Records CRUD/Post/Delete, CSV Reports, Staff Users (`/users`) |
+| `fleet_administrator` | `AltsCollect Administrator` | `admin` | `admin@example.com` | `pass1234` | `/dashboard` | Full system access: Fleet Dashboard, Owners/Taxis/Drivers CRUD & Delete, Split % Config, approve (close) collections in Collections History, Financial Records CRUD/Post/Delete, CSV Reports, Staff Users (`/users`) |
 | `operations_manager` | `Operations Manager` | `opsmanager` | `ops@altscollect.local` | `pass1234` | `/dashboard` | Fleet Dashboard: Create/Edit Owners, Taxis & Drivers, Close Collections & Day Close, Collections History, submit `Pending` Financial Records, view JSON & CSV Reports (no `/users`, `/cashierdashboard`, Split changes, or Deletes) |
 | `cashier` | `Frontdesk Cashier` | `cashier01` | `cashier@altscollect.local` | `pass1234` | `/cashierdashboard` | Cashier Desk: Record daily taxi collections (snapshot split math), close Open collections, print Official Receipts, view Collections History, update own profile/password under **Account Settings (`/profile`)** (no `/dashboard`, `/users`, Financial Records, or Reports) |
 
@@ -178,7 +178,7 @@ All three local development accounts share the same password (**`pass1234`**) fo
 - `GET /login` — Staff Sign-In page
 - `GET /team` — Public Development Team & Portfolio Directory (accessible without login)
 - `GET /dashboard` — Fleet Dashboard (`fleet_administrator`, `operations_manager`)
-- `GET /cashierdashboard` — Cashier Desk (`fleet_administrator`, `cashier`)
+- `GET /cashierdashboard` — Cashier Desk (`cashier` only)
 - `GET /collections` — Collections History & Printable Receipt modal (all 3 roles)
 - `GET /profile` — Staff Account Settings & password UI (all 3 roles; role read-only)
 - `GET /users` — Staff User Management (`fleet_administrator` only)
