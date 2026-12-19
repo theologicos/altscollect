@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "devDependencies": {
+    "vite": "^8.3.8"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "php tests/run.php && node --test tests/frontend.test.mjs"
+  }
+}

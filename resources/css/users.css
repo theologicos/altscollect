@@ -1,0 +1,522 @@
+@import "./dashboard.css";
+
+/* ==========================================================================
+   users.css — Admin Staff Management layout on the shared Dashboard sidebar.
+   ========================================================================== */
+
+/* Override dashboard.css section-tab rule so all sections stay visible on /users. */
+body.users-page .content > section {
+    display: block !important;
+}
+
+body.users-page .content > section.users-kpis {
+    display: grid !important;
+}
+
+.eyebrow {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #4f46e5;
+}
+
+.users-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.users-header__copy h2 {
+    margin: 4px 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--heading, #111827);
+}
+
+.users-header__copy p {
+    margin: 0;
+    color: var(--muted, #64748b);
+    max-width: 640px;
+    line-height: 1.5;
+    font-size: 13.5px;
+}
+
+.users-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-danger-outline,
+.btn-success-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.14s ease;
+}
+
+.btn-primary {
+    background: #111827;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    opacity: 0.92;
+}
+
+.btn-secondary {
+    background: #ffffff;
+    color: #1f2937;
+    border-color: #d1d5db;
+}
+
+.btn-secondary:hover {
+    background: #f9fafb;
+}
+
+.btn-danger-outline {
+    background: #fff5f5;
+    color: #b91c1c;
+    border-color: #fecaca;
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+.btn-success-outline {
+    background: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+.btn-sm {
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+.btn-primary:disabled,
+.btn-danger-outline:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.nav-logout-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+/* Flash Feedback */
+.users-flash {
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.users-flash--success {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.users-flash--error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.users-flash--info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e40af;
+}
+
+/* KPI Strip */
+.users-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+}
+
+.kpi-card__label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted, #6b7280);
+}
+
+.kpi-card__value {
+    margin: 8px 0 4px;
+    font-family: "Manrope", "DM Sans", sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ink, #111827);
+}
+
+.kpi-card__meta {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-muted, #6b7280);
+}
+
+/* Staff Directory Table Card */
+.staff-panel {
+    background: #ffffff;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.staff-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.staff-panel__head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.staff-panel__hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-muted, #6b7280);
+}
+
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.staff-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+}
+
+.staff-table th {
+    text-align: left;
+    padding: 12px 18px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+}
+
+.staff-table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.staff-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.staff-identity strong {
+    display: block;
+    color: #111827;
+    font-weight: 600;
+}
+
+.staff-identity span {
+    display: block;
+    font-size: 12.5px;
+    color: #6b7280;
+}
+
+.role-badge,
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.role-badge--fleet_administrator {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.role-badge--operations_manager {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.role-badge--cashier {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.status-badge--active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-badge--inactive {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+/* Modal Dialogs */
+dialog.staff-dialog {
+    border: none;
+    border-radius: 16px;
+    padding: 0;
+    max-width: 520px;
+    width: calc(100% - 32px);
+    max-height: 90dvh;
+    overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+    background: #ffffff;
+}
+
+dialog.staff-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.dialog-head h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.dialog-close {
+    background: transparent;
+    border: none;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    display: inline-flex;
+}
+
+.dialog-close:hover {
+    background: #f3f4f6;
+    color: #111827;
+}
+
+.dialog-body {
+    padding: 20px 22px;
+    display: grid;
+    gap: 14px;
+}
+
+.dialog-field {
+    display: grid;
+    gap: 6px;
+}
+
+.dialog-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.dialog-field input,
+.dialog-field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #ffffff;
+    color: #111827;
+}
+
+.dialog-field input:focus,
+.dialog-field select:focus {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+    border-color: transparent;
+}
+
+.dialog-field small {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.dialog-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 22px;
+    border-top: 1px solid #e5e7eb;
+    background: #f9fafb;
+}
+
+@media (max-width: 960px) {
+    .users-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .users-page .topbar {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .users-page .topbar-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .table-scroll {
+        overflow-x: visible;
+    }
+
+    .staff-table {
+        min-width: 0;
+    }
+
+    .staff-table thead {
+        display: none;
+    }
+
+    .staff-table tbody,
+    .staff-table tbody tr {
+        display: block;
+    }
+
+    .staff-table tbody tr {
+        display: grid;
+        gap: 10px;
+        padding: 14px 16px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .staff-table tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .staff-table tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0;
+        border-bottom: 0;
+        text-align: right;
+    }
+
+    .staff-table tbody td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: #6b7280;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        text-align: left;
+    }
+
+    .staff-identity {
+        text-align: right;
+    }
+
+    .row-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .row-actions .btn-sm,
+    .row-actions .btn-danger-outline,
+    .row-actions .btn-success-outline {
+        min-height: 40px;
+        padding: 8px 14px;
+    }
+
+    .dialog-field input,
+    .dialog-field select {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .dialog-close {
+        width: 40px;
+        height: 40px;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 560px) {
+    .users-kpis {
+        grid-template-columns: 1fr;
+    }
+
+    .users-page .topbar-actions .btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+    }
+
+    .dialog-foot {
+        flex-direction: column-reverse;
+    }
+
+    .dialog-foot button {
+        width: 100%;
+        min-height: 44px;
+    }
+}
