@@ -803,7 +803,7 @@
           }
         },
         {
-          "name": "Record Collection (201 — Centavo Rounding 100.01)",
+          "name": "Record Collection (201 — Cashier Only, Centavo Rounding 100.01)",
           "event": [
             {
               "listen": "test",

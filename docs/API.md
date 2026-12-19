@@ -22,7 +22,7 @@
 | `GET /profile`, `POST /profile`, `POST /profile/password` | Redirect | Allow | Allow | Allow |
 | `PUT /api/profile`, `PUT /api/profile/password` | `401` | Allow | Allow | Allow |
 | `GET /dashboard`, `POST /dashboard/action` | Redirect / `401` | `403` | Allow | Allow |
-| `GET /cashierdashboard` | Redirect / `401` | Allow | `403` | Allow |
+| `GET /cashierdashboard` | Redirect / `401` | Allow | `403` | `403` |
 | `GET /collections` | Redirect / `401` | Allow | Allow | Allow |
 | `GET /users`, `POST /users*`, `/api/users*` | Redirect / `401` | `403` | `403` | Allow |
 | `GET /api/owners*`, `/api/taxis*`, `/api/drivers*` | `401` | Allow | Allow | Allow |
@@ -31,7 +31,7 @@
 | `GET /api/settings/split` | `401` | Allow | Allow | Allow |
 | `PUT /api/settings/split` | `401` | `403` | `403` | Allow |
 | `GET /api/collections`, `/api/collections/{id}` | `401` | Allow | Allow | Allow |
-| `POST /api/collections`, `POST /cashier/collections` | `401` | Allow | `403` | Allow |
+| `POST /api/collections`, `POST /cashier/collections` | `401` | Allow | `403` | `403` |
 | `PATCH /api/collections/{id}/close`, `POST /cashier/collections/{id}/close` | `401` | Allow | Allow | Allow |
 | `POST /api/collections/day-close` | `401` | `403` | Allow | Allow |
 | `GET /api/financial-records*`, `POST /api/financial-records` | `401` | `403` | Allow (`Pending` only) | Allow |
@@ -184,7 +184,7 @@ All endpoints require `AuthMiddleware`. Read endpoints (`GET`) allow all 3 staff
 
 - `GET /api/collections` (`Roles::ALL`, optional `?date=YYYY-MM-DD`, `?status=Open|Closed`) — Returns `collections`, aggregated `summary`, and `active_split`.
 - `GET /api/collections/{id}` (`Roles::ALL`) — Returns single collection receipt with full snapshot & share fields (`400` / `404`).
-- `POST /api/collections` (`[Roles::FLEET_ADMIN, Roles::CASHIER]`, `CsrfMiddleware`) — Body: `{"taxi_id": 1, "driver_id": 1, "amount": 100.01, "collection_date": "2026-12-12", "status": "Open", "remarks": "..."}`. Derives `recorded_by` from session, locks active split row inside transaction, computes exact integer centavo shares (`cooperative_share_amount + owner_share_amount === amount`), assigns sequential `RC-XXXX` receipt (`201 Created`).
+- `POST /api/collections` (`[Roles::CASHIER]`, `CsrfMiddleware`) — Body: `{"taxi_id": 1, "driver_id": 1, "amount": 100.01, "collection_date": "2026-12-12", "status": "Open", "remarks": "..."}`. Derives `recorded_by` from session, locks active split row inside transaction, computes exact integer centavo shares (`cooperative_share_amount + owner_share_amount === amount`), assigns sequential `RC-XXXX` receipt (`201 Created`).
 - `PATCH /api/collections/{id}/close` (`Roles::ALL`, `CsrfMiddleware`) — Finalizes an `Open` collection (`200 OK`, preserves creation-time snapshot amounts) or returns `409 Conflict` if already `Closed`.
 - `POST /api/collections/day-close` (`[Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]`, `CsrfMiddleware`) — Body: `{"date": "2026-12-12"}` (defaults to today); closes all `Open` records for that date transactionally and returns `closed_count`.
 

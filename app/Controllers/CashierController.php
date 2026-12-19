@@ -317,7 +317,7 @@ class CashierController extends Controller
             'navFlags' => [
                 'isAdmin'            => Roles::isAdmin($role),
                 'canAccessDashboard' => in_array($role, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER], true),
-                'canAccessCashier'   => in_array($role, [Roles::FLEET_ADMIN, Roles::CASHIER], true),
+                'canAccessCashier'   => $role === Roles::CASHIER,
             ],
         ];
     }

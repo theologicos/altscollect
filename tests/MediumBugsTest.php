@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 return [
     'M1: PHP runtime timezone matches MySQL session clock (no 7h closed_at skew)' => static function (): void {
-        $pdo   = testDb();
-        $admin = new HttpClient();
-        $csrf  = $admin->loginApi('admin@example.com', 'pass1234');
+        $pdo     = testDb();
+        $cashier = new HttpClient();
+        $csrf    = $cashier->loginApi('cashier@altscollect.local', 'pass1234');
 
         $taxiId   = (int) $pdo->query('SELECT id FROM taxis ORDER BY id ASC LIMIT 1')->fetchColumn();
         $driverId = (int) $pdo->query('SELECT id FROM drivers ORDER BY id ASC LIMIT 1')->fetchColumn();
@@ -14,7 +14,7 @@ return [
 
         $colId = null;
         try {
-            $res = $admin->jsonPost('/api/collections', [
+            $res = $cashier->jsonPost('/api/collections', [
                 'collection_date' => '2026-01-16',
                 'taxi_id'         => $taxiId,
                 'driver_id'       => $driverId,
@@ -44,9 +44,9 @@ return [
     },
 
     'M2: /api/collections supports date=all, sort, q, and limit parameters' => static function (): void {
-        $pdo   = testDb();
-        $admin = new HttpClient();
-        $csrf  = $admin->loginApi('admin@example.com', 'pass1234');
+        $pdo     = testDb();
+        $cashier = new HttpClient();
+        $csrf    = $cashier->loginApi('cashier@altscollect.local', 'pass1234');
 
         $taxiId   = (int) $pdo->query('SELECT id FROM taxis ORDER BY id ASC LIMIT 1')->fetchColumn();
         $driverId = (int) $pdo->query('SELECT id FROM drivers ORDER BY id ASC LIMIT 1')->fetchColumn();
@@ -55,7 +55,7 @@ return [
 
         try {
             foreach (['2026-01-10', '2026-01-20'] as $dt) {
-                $r = $admin->jsonPost('/api/collections', [
+                $r = $cashier->jsonPost('/api/collections', [
                     'collection_date' => $dt,
                     'taxi_id'         => $taxiId,
                     'driver_id'       => $driverId,
@@ -67,10 +67,10 @@ return [
                 $created[] = (int) $r['json']['data']['collection']['id'];
             }
 
-            $all = $admin->request('GET', '/api/collections?date=all', null, ['Accept: application/json']);
+            $all = $cashier->request('GET', '/api/collections?date=all', null, ['Accept: application/json']);
             assertSame(200, $all['status'], 'GET /api/collections?date=all must return 200');
 
-            $filtered = $admin->request(
+            $filtered = $cashier->request(
                 'GET',
                 '/api/collections?date=all&sort=oldest&limit=1&q=' . urlencode($token),
                 null,

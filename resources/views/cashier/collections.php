@@ -100,7 +100,7 @@ $returnToUrl       = '/collections?' . $filters['queryString'];
                         <div>
                             <p class="eyebrow">History</p>
                             <h3 id="pending-payments-title">Collections ledger</h3>
-                            <p><?= count($collections) ?> records · <?= $openCollections ?> awaiting close · select a row to view or print its receipt</p>
+                            <p><?= count($collections) ?> records · <?= $openCollections ?> awaiting <?= !empty($navFlags['isAdmin']) ? 'approval' : 'close' ?> · select a row to view or print its receipt</p>
                         </div>
                         <?php if (!empty($navFlags['canAccessCashier'])): ?>
                             <a class="btn btn--primary" href="/cashierdashboard#pending-payments"><?= icon('plus') ?> Record collection</a>
@@ -235,7 +235,7 @@ $returnToUrl       = '/collections?' . $filters['queryString'];
                                                 <form class="inline-action-form" method="post" action="/cashier/collections/<?= (int) $collection['id'] ?>/close">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="return_to" value="<?= e($returnToUrl) ?>" data-return-to-input>
-                                                    <button class="btn--sm" type="submit">Close</button>
+                                                    <button class="btn--sm" type="submit"><?= !empty($navFlags['isAdmin']) ? 'Approve' : 'Close' ?></button>
                                                 </form>
                                             <?php else: ?>
                                                 <button class="btn--sm" type="button" data-open-receipt>Receipt</button>

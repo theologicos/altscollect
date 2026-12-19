@@ -79,7 +79,6 @@ $initials    = mb_strimwidth(str_replace(' ', '', $adminName), 0, 2) ?: 'AD';
             <nav class="mobile-quick-nav" aria-label="Quick navigation">
                 <a class="quick-pill" href="/dashboard">Dashboard</a>
                 <a class="quick-pill is-active" href="/users" aria-current="page">Staff Users</a>
-                <a class="quick-pill" href="/cashierdashboard">Cashier Desk</a>
                 <a class="quick-pill" href="/collections">Collections History</a>
             </nav>
 

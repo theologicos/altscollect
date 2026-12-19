@@ -66,14 +66,15 @@ $router->get('/reports/export', [ReportController::class, 'exportCsv'], [
     [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::OPERATIONS_MANAGER]],
 ]);
 
-// Cashier workspace & shared collections view
+// Cashier workspace & shared collections view.
+// Only cashiers record payments; admins review and approve (close) them.
 $router->get('/cashierdashboard', [CashierController::class, 'cashierdashboard'], [
     AuthMiddleware::class,
-    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::CASHIER]],
+    [RoleMiddleware::class, [Roles::CASHIER]],
 ]);
 $router->post('/cashier/collections', [CashierController::class, 'store'], [
     AuthMiddleware::class,
-    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::CASHIER]],
+    [RoleMiddleware::class, [Roles::CASHIER]],
     CsrfMiddleware::class,
 ]);
 $router->post('/cashier/collections/{id}/close', [CashierController::class, 'close'], [
@@ -249,7 +250,7 @@ $router->get('/api/collections/{id}', [CollectionApiController::class, 'show'], 
 ]);
 $router->post('/api/collections', [CollectionApiController::class, 'store'], [
     AuthMiddleware::class,
-    [RoleMiddleware::class, [Roles::FLEET_ADMIN, Roles::CASHIER]],
+    [RoleMiddleware::class, [Roles::CASHIER]],
     CsrfMiddleware::class,
 ]);
 $router->patch('/api/collections/{id}/close', [CollectionApiController::class, 'close'], [
